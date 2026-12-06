@@ -1,4 +1,5 @@
 name: Publicar painel no GitHub Pages
+# Publica o painel (web/) no GitHub Pages a cada push em main que altere web/ ou este arquivo.
 on:
   push: { branches: [main], paths: ["web/**", ".github/workflows/**"] }
   workflow_dispatch:
