@@ -31,16 +31,10 @@ disparar no **WhatsApp** (grupos e/ou canais), com link de afiliado.
 6. **Edge Functions → Secrets**:
    | Secret | De onde vem |
    |---|---|
-   | `CRON_SECRET` | um texto aleatório longo, inventado por você |
    | `SHOPEE_APP_ID`, `SHOPEE_SECRET` | affiliate.shopee.com.br → Open API |
    | `EVOLUTION_URL`, `EVOLUTION_APIKEY`, `EVOLUTION_INSTANCIA` | sua instalação da Evolution API |
    | `ANTHROPIC_API_KEY` (opcional) | console.anthropic.com — botão “Reescrever com IA” |
-7. Salve no Vault e agende o robô (o mesmo `CRON_SECRET` do passo 6):
-   ```sql
-   select vault.create_secret('https://SEU-PROJETO.supabase.co', 'project_url');
-   select vault.create_secret('O-MESMO-CRON_SECRET', 'cron_secret');
-   ```
-   Depois rode `supabase/migrations/002_cron.sql`.
+7. Rode `002_cron.sql` (troque o ID do projeto nas URLs) e `003_seguranca.sql`. O segredo interno do robô é gerado sozinho no banco.
 
 ### 2. WhatsApp (Evolution API)
 1. Use um **chip dedicado** (nunca o seu número pessoal), de preferência com WhatsApp Business.
@@ -50,7 +44,7 @@ disparar no **WhatsApp** (grupos e/ou canais), com link de afiliado.
 
 ### 3. Painel no GitHub Pages
 1. Suba este repositório no GitHub.
-2. **Settings → Secrets and variables → Actions → Variables**: crie `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY`.
+2. (Opcional) **Settings → Secrets and variables → Actions → Variables**: `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY` — sem elas, usa o projeto atual.
 3. **Settings → Pages → Source: GitHub Actions**. O workflow publica a cada push em `main`.
 4. Em Supabase → **Authentication → URL Configuration**, adicione a URL do Pages.
 

@@ -17,8 +17,12 @@ export function admin(): SupabaseClient {
 
 /** Aceita o cron (x-cron-secret) ou um usuário logado que esteja em app_admins. */
 export async function autorizar(req: Request, db: SupabaseClient): Promise<boolean> {
-  const segredo = Deno.env.get("CRON_SECRET");
-  if (segredo && req.headers.get("x-cron-secret") === segredo) return true;
+  const recebido = req.headers.get("x-cron-secret");
+  if (recebido) {
+    // segredo do cron fica numa tabela sem acesso público (só service role / postgres)
+    const { data: s } = await db.from("segredos").select("valor").eq("chave", "cron").maybeSingle();
+    if (s?.valor && recebido === s.valor) return true;
+  }
   const token = (req.headers.get("Authorization") ?? "").replace("Bearer ", "");
   if (!token) return false;
   const { data } = await db.auth.getUser(token);

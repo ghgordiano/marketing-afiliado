@@ -1,10 +1,12 @@
 // Robô de disparo: pega o próximo item da fila e envia ao WhatsApp via Evolution API.
 // Chamado a cada minuto pelo pg_cron, ou pelo painel ({ disparo_id } para "enviar agora").
-// Secrets: EVOLUTION_URL, EVOLUTION_APIKEY, EVOLUTION_INSTANCIA, CRON_SECRET
+// Secrets: EVOLUTION_URL, EVOLUTION_APIKEY, EVOLUTION_INSTANCIA
 import { admin, autorizar, cors, json, lerConfig } from "../_shared/comum.ts";
 
 async function enviar(jid: string, texto: string, imagem?: string | null) {
-  const base = Deno.env.get("EVOLUTION_URL")!.replace(/\/$/, "");
+  const urlBase = Deno.env.get("EVOLUTION_URL");
+  if (!urlBase) throw new Error("Evolution API ainda não configurada (secrets EVOLUTION_*)");
+  const base = urlBase.replace(/\/$/, "");
   const inst = Deno.env.get("EVOLUTION_INSTANCIA")!;
   const headers = { "Content-Type": "application/json", apikey: Deno.env.get("EVOLUTION_APIKEY")! };
   const [rota, corpo] = imagem
