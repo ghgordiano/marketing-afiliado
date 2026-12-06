@@ -1,0 +1,70 @@
+import { useEffect, useState } from "react";
+import { montarTexto, supabase, whatsHtml } from "../supabase";
+
+type Cfg = {
+  intervalo_minutos: number; limite_diario: number; janela_envio: { inicio: number; fim: number };
+  palavras_shopee: string[]; desconto_minimo: number; modelo_texto: string; amazon_tag: string;
+};
+
+const EXEMPLO = {
+  titulo: "Fone de Ouvido Bluetooth TWS com Cancelamento de Ruído", preco: 59.9, preco_original: 129.9,
+  cupom: "PROMO10", link_afiliado: "https://s.shopee.com.br/exemplo",
+};
+
+export default function Config() {
+  const [c, setC] = useState<Cfg | null>(null);
+  const [palavras, setPalavras] = useState("");
+  const [msg, setMsg] = useState("");
+
+  useEffect(() => {
+    supabase.from("config").select("chave, valor").then(({ data }) => {
+      const m = Object.fromEntries((data ?? []).map((r) => [r.chave, r.valor])) as Cfg;
+      m.amazon_tag ??= "";
+      setC(m); setPalavras((m.palavras_shopee ?? []).join("\n"));
+    });
+  }, []);
+
+  if (!c) return null;
+
+  async function salvar() {
+    const final = { ...c!, palavras_shopee: palavras.split("\n").map((p) => p.trim()).filter(Boolean) };
+    const linhas = Object.entries(final).map(([chave, valor]) => ({ chave, valor }));
+    const { error } = await supabase.from("config").upsert(linhas);
+    setMsg(error ? error.message : "Configurações salvas.");
+  }
+
+  return (
+    <section>
+      <div className="barra"><h1>Configurações</h1><button className="primario" onClick={salvar}>Salvar</button></div>
+      {msg && <p className="aviso" onClick={() => setMsg("")}>{msg}</p>}
+      <div className="colunas">
+        <div className="cartao">
+          <h3>Robô de disparo</h3>
+          <div className="linha">
+            <label>Intervalo entre envios (min)<input type="number" min={1} value={c.intervalo_minutos} onChange={(e) => setC({ ...c, intervalo_minutos: Number(e.target.value) })} /></label>
+            <label>Limite por dia<input type="number" min={1} value={c.limite_diario} onChange={(e) => setC({ ...c, limite_diario: Number(e.target.value) })} /></label>
+          </div>
+          <div className="linha">
+            <label>Envia a partir de (h)<input type="number" min={0} max={23} value={c.janela_envio.inicio} onChange={(e) => setC({ ...c, janela_envio: { ...c.janela_envio, inicio: Number(e.target.value) } })} /></label>
+            <label>Até (h)<input type="number" min={1} max={24} value={c.janela_envio.fim} onChange={(e) => setC({ ...c, janela_envio: { ...c.janela_envio, fim: Number(e.target.value) } })} /></label>
+          </div>
+          <p className="dica">Intervalos maiores e limite diário baixo reduzem o risco de bloqueio do número.</p>
+
+          <h3>Coleta automática (Shopee)</h3>
+          <label>Palavras-chave (uma por linha)<textarea rows={6} value={palavras} onChange={(e) => setPalavras(e.target.value)} /></label>
+          <label>Desconto mínimo para entrar na lista (%)<input type="number" min={0} max={95} value={c.desconto_minimo} onChange={(e) => setC({ ...c, desconto_minimo: Number(e.target.value) })} /></label>
+
+          <h3>Amazon</h3>
+          <label>Tag de associado<input value={c.amazon_tag} onChange={(e) => setC({ ...c, amazon_tag: e.target.value })} placeholder="seunome-20" /></label>
+        </div>
+        <div className="cartao">
+          <h3>Modelo do texto</h3>
+          <p className="dica">Variáveis: <code>{"{titulo}"}</code> <code>{"{de_por}"}</code> <code>{"{cupom}"}</code> <code>{"{loja}"}</code> <code>{"{link}"}</code></p>
+          <textarea rows={9} value={c.modelo_texto} onChange={(e) => setC({ ...c, modelo_texto: e.target.value })} />
+          <h4>Prévia</h4>
+          <div className="whats"><div className="balao" dangerouslySetInnerHTML={{ __html: whatsHtml(montarTexto(c.modelo_texto, EXEMPLO)) }} /></div>
+        </div>
+      </div>
+    </section>
+  );
+}

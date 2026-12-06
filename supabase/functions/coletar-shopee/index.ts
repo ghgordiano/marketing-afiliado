@@ -1,0 +1,80 @@
+// Busca ofertas na Shopee Affiliate Open API (GraphQL) e grava em public.ofertas.
+// Secrets: SHOPEE_APP_ID, SHOPEE_SECRET (painel affiliate.shopee.com.br > Open API)
+import { admin, autorizar, cors, json, lerConfig, montarTexto } from "../_shared/comum.ts";
+
+const ENDPOINT = "https://open-api.affiliate.shopee.com.br/graphql";
+
+async function sha256(t: string) {
+  const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t));
+  return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
+}
+
+async function shopee(query: string, variables: Record<string, unknown>) {
+  const appId = Deno.env.get("SHOPEE_APP_ID"), secret = Deno.env.get("SHOPEE_SECRET");
+  if (!appId || !secret) throw new Error("Configure SHOPEE_APP_ID e SHOPEE_SECRET nos secrets das Edge Functions");
+  const payload = JSON.stringify({ query, variables });
+  const ts = Math.floor(Date.now() / 1000);
+  const sig = await sha256(`${appId}${ts}${payload}${secret}`);
+  const r = await fetch(ENDPOINT, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `SHA256 Credential=${appId}, Timestamp=${ts}, Signature=${sig}` },
+    body: payload,
+  });
+  const j = await r.json();
+  if (j.errors?.length) throw new Error("Shopee: " + JSON.stringify(j.errors));
+  return j.data;
+}
+
+const QUERY = `query ($keyword: String, $page: Int, $limit: Int, $sortType: Int) {
+  productOfferV2(keyword: $keyword, page: $page, limit: $limit, sortType: $sortType) {
+    nodes { itemId productName priceMin priceMax priceDiscountRate commissionRate sales ratingStar imageUrl shopName productLink offerLink }
+  }
+}`;
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  const db = admin();
+  if (!(await autorizar(req, db))) return json({ erro: "não autorizado" }, 401);
+
+  try {
+    const body = await req.json().catch(() => ({}));
+    const cfg = await lerConfig(db);
+    const palavras: string[] = body.palavras ?? cfg.palavras_shopee ?? [];
+    const descMin = Number(cfg.desconto_minimo ?? 0);
+    let gravadas = 0;
+
+    for (const keyword of palavras) {
+      // sortType 2 = mais vendidos (ver documentação da Open API)
+      const data = await shopee(QUERY, { keyword, page: 1, limit: 20, sortType: 2 });
+      const linhas = (data?.productOfferV2?.nodes ?? [])
+        .map((n: any) => {
+          const preco = Number(n.priceMin);
+          const desc = Number(n.priceDiscountRate ?? 0); // % de desconto informado pela Shopee
+          const original = desc > 0 && desc < 100 ? Math.round((preco / (1 - desc / 100)) * 100) / 100 : null;
+          const o: Record<string, any> = {
+            plataforma: "shopee", id_externo: String(n.itemId), titulo: n.productName,
+            preco, preco_original: original,
+            comissao_pct: n.commissionRate != null ? Number(n.commissionRate) * 100 : null,
+            vendas: n.sales ?? null, avaliacao: n.ratingStar ? Number(n.ratingStar) : null,
+            loja: n.shopName, imagem_url: n.imageUrl, link_produto: n.productLink,
+            link_afiliado: n.offerLink, origem: "api",
+          };
+          o.texto = montarTexto(cfg.modelo_texto ?? "{titulo}\n{de_por}\n{link}", o);
+          return { o, desc };
+        })
+        .filter((x: any) => x.desc >= descMin)
+        .map((x: any) => x.o);
+
+      if (linhas.length) {
+        // não sobrescreve status/texto de ofertas já revisadas: ignora duplicadas
+        const { error, count } = await db.from("ofertas")
+          .upsert(linhas, { onConflict: "plataforma,id_externo", ignoreDuplicates: true, count: "exact" });
+        if (error) throw error;
+        gravadas += count ?? 0;
+      }
+    }
+    return json({ ok: true, palavras: palavras.length, novas: gravadas });
+  } catch (e) {
+    return json({ erro: String(e?.message ?? e) }, 500);
+  }
+});

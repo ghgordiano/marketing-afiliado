@@ -1,0 +1,73 @@
+// Robô de disparo: pega o próximo item da fila e envia ao WhatsApp via Evolution API.
+// Chamado a cada minuto pelo pg_cron, ou pelo painel ({ disparo_id } para "enviar agora").
+// Secrets: EVOLUTION_URL, EVOLUTION_APIKEY, EVOLUTION_INSTANCIA, CRON_SECRET
+import { admin, autorizar, cors, json, lerConfig } from "../_shared/comum.ts";
+
+async function enviar(jid: string, texto: string, imagem?: string | null) {
+  const base = Deno.env.get("EVOLUTION_URL")!.replace(/\/$/, "");
+  const inst = Deno.env.get("EVOLUTION_INSTANCIA")!;
+  const headers = { "Content-Type": "application/json", apikey: Deno.env.get("EVOLUTION_APIKEY")! };
+  const [rota, corpo] = imagem
+    ? [`message/sendMedia/${inst}`, { number: jid, mediatype: "image", media: imagem, caption: texto }]
+    : [`message/sendText/${inst}`, { number: jid, text: texto }];
+  const r = await fetch(`${base}/${rota}`, { method: "POST", headers, body: JSON.stringify(corpo) });
+  if (!r.ok) throw new Error(`Evolution ${r.status}: ${(await r.text()).slice(0, 300)}`);
+}
+
+function horaSP() {
+  return Number(new Intl.DateTimeFormat("pt-BR", { hour: "numeric", hour12: false, timeZone: "America/Sao_Paulo" }).format(new Date()));
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  const db = admin();
+  if (!(await autorizar(req, db))) return json({ erro: "não autorizado" }, 401);
+
+  const body = await req.json().catch(() => ({}));
+  const cfg = await lerConfig(db);
+  const manual = !!body.disparo_id;
+
+  if (!manual) {
+    const j = cfg.janela_envio ?? { inicio: 0, fim: 24 };
+    const h = horaSP();
+    if (h < j.inicio || h >= j.fim) return json({ ok: true, motivo: "fora da janela de envio" });
+
+    const inicioDia = new Date(); inicioDia.setUTCHours(3, 0, 0, 0); // 00h em São Paulo
+    if (inicioDia > new Date()) inicioDia.setUTCDate(inicioDia.getUTCDate() - 1);
+    const { count } = await db.from("disparos").select("id", { count: "exact", head: true })
+      .eq("status", "enviado").gte("enviado_em", inicioDia.toISOString());
+    if ((count ?? 0) >= Number(cfg.limite_diario ?? 40)) return json({ ok: true, motivo: "limite diário atingido" });
+
+    const { data: ult } = await db.from("disparos").select("enviado_em").eq("status", "enviado")
+      .order("enviado_em", { ascending: false }).limit(1).maybeSingle();
+    const gap = Number(cfg.intervalo_minutos ?? 5) * 60_000;
+    if (ult?.enviado_em && Date.now() - new Date(ult.enviado_em).getTime() < gap)
+      return json({ ok: true, motivo: "aguardando intervalo" });
+  }
+
+  let q = db.from("disparos").select("id, texto, imagem_url, oferta_id, tentativas, destinos(jid, ativo)")
+    .eq("status", "pendente");
+  q = manual ? q.eq("id", body.disparo_id) : q.lte("agendado_para", new Date().toISOString())
+    .order("agendado_para").limit(1);
+  const { data: item } = await q.maybeSingle();
+  if (!item) return json({ ok: true, motivo: "fila vazia" });
+
+  // trava o item (evita envio duplo se duas execuções coincidirem)
+  const { data: trava } = await db.from("disparos").update({ status: "enviando", tentativas: item.tentativas + 1 })
+    .eq("id", item.id).eq("status", "pendente").select("id");
+  if (!trava?.length) return json({ ok: true, motivo: "item já em envio" });
+
+  try {
+    const d: any = item.destinos;
+    if (!d?.ativo) throw new Error("destino inativo");
+    await enviar(d.jid, item.texto, item.imagem_url);
+    await db.from("disparos").update({ status: "enviado", enviado_em: new Date().toISOString(), erro: null }).eq("id", item.id);
+    await db.from("ofertas").update({ status: "enviada" }).eq("id", item.oferta_id);
+    return json({ ok: true, enviado: item.id });
+  } catch (e) {
+    const msg = String(e?.message ?? e);
+    // até 3 tentativas, depois fica como erro
+    await db.from("disparos").update({ status: item.tentativas + 1 >= 3 ? "erro" : "pendente", erro: msg }).eq("id", item.id);
+    return json({ erro: msg }, 500);
+  }
+});
