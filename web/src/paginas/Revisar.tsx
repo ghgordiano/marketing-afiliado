@@ -3,6 +3,7 @@ import { chamarFuncao, NOME_PLAT, supabase, whatsHtml, type Destino, type Oferta
 
 export default function Revisar({ oferta, fechar }: { oferta: Oferta; fechar: () => void }) {
   const [texto, setTexto] = useState(oferta.texto ?? "");
+  const [linkAf, setLinkAf] = useState(oferta.link_afiliado ?? "");
   const [comImagem, setComImagem] = useState(!!oferta.imagem_url);
   const [destinos, setDestinos] = useState<Destino[]>([]);
   const [marcados, setMarcados] = useState<string[]>([]);
@@ -17,10 +18,22 @@ export default function Revisar({ oferta, fechar }: { oferta: Oferta; fechar: ()
     });
   }, []);
 
+  /** Troca, no texto, o link antigo pelo de afiliado e salva na oferta */
+  function aplicarLink(novo: string) {
+    const antigo = linkAf || oferta.link_produto || "";
+    setLinkAf(novo);
+    if (novo && antigo && texto.includes(antigo)) setTexto(texto.replaceAll(antigo, novo));
+  }
+
+  async function gerarLinkML() {
+    if (oferta.link_produto) await navigator.clipboard.writeText(oferta.link_produto).catch(() => {});
+    window.open("https://www.mercadolivre.com.br/l/afiliados-gerar-link", "_blank");
+  }
+
   async function gerar(usarIa: boolean) {
     setOcupado(true); setMsg(usarIa ? "Gerando texto com IA…" : "");
     try {
-      await supabase.from("ofertas").update({ texto }).eq("id", oferta.id);
+      await supabase.from("ofertas").update({ texto, link_afiliado: linkAf || null }).eq("id", oferta.id);
       const r = await chamarFuncao("gerar-texto", { oferta_id: oferta.id, usar_ia: usarIa });
       setTexto(r.texto); setMsg("");
     } catch (e) { setMsg((e as Error).message); }
@@ -30,9 +43,10 @@ export default function Revisar({ oferta, fechar }: { oferta: Oferta; fechar: ()
   async function enfileirar(agora: boolean) {
     if (!marcados.length) return setMsg("Escolha pelo menos um grupo ou canal.");
     if (!texto.trim()) return setMsg("O texto está vazio.");
+    if (!linkAf && !confirm("Esta oferta está sem link de afiliado (não gera comissão). Enviar mesmo assim?")) return;
     setOcupado(true); setMsg("");
     try {
-      const upd = await supabase.from("ofertas").update({ texto }).eq("id", oferta.id);
+      const upd = await supabase.from("ofertas").update({ texto, link_afiliado: linkAf || null }).eq("id", oferta.id);
       if (upd.error) throw upd.error;
       const p_quando = quando ? new Date(quando).toISOString() : new Date().toISOString();
       const { error } = await supabase.rpc("enfileirar_oferta", { p_oferta: oferta.id, p_destinos: marcados, p_quando });
@@ -75,9 +89,15 @@ export default function Revisar({ oferta, fechar }: { oferta: Oferta; fechar: ()
             {oferta.imagem_url && (
               <label className="inline"><input type="checkbox" checked={comImagem} onChange={(e) => setComImagem(e.target.checked)} /> Enviar com a foto do produto</label>
             )}
-            <p className="dica">Link de afiliado: {oferta.link_afiliado
-              ? <a href={oferta.link_afiliado} target="_blank" rel="noreferrer">{oferta.link_afiliado}</a>
-              : <b className="erro">não definido — o texto usará o link comum do produto (sem comissão)</b>}</p>
+            <label>Link de afiliado
+              <input value={linkAf} onChange={(e) => aplicarLink(e.target.value)}
+                placeholder={oferta.plataforma === "mercadolivre" ? "Cole aqui o link gerado na Central de Afiliados do ML" : "Link de afiliado"} />
+            </label>
+            {!linkAf && (
+              <p className="dica erro">Sem link de afiliado esta venda não gera comissão.
+                {oferta.plataforma === "mercadolivre" && oferta.link_produto && <> Clique em <button type="button" onClick={gerarLinkML}>Copiar link e abrir o gerador do ML</button>, cole no gerador e traga o link de volta aqui.</>}
+              </p>
+            )}
 
             <h4>Enviar para</h4>
             {destinos.length === 0 && <p className="dica">Cadastre um grupo ou canal na aba “Grupos e canais”.</p>}

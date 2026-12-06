@@ -3,7 +3,7 @@ import { montarTexto, supabase, whatsHtml } from "../supabase";
 
 type Cfg = {
   intervalo_minutos: number; limite_diario: number; janela_envio: { inicio: number; fim: number };
-  palavras_shopee: string[]; desconto_minimo: number; modelo_texto: string; amazon_tag: string;
+  palavras_busca: string[]; ofertas_por_palavra: number; desconto_minimo: number; modelo_texto: string; amazon_tag: string;
 };
 
 const EXEMPLO = {
@@ -20,14 +20,15 @@ export default function Config() {
     supabase.from("config").select("chave, valor").then(({ data }) => {
       const m = Object.fromEntries((data ?? []).map((r) => [r.chave, r.valor])) as Cfg;
       m.amazon_tag ??= "";
-      setC(m); setPalavras((m.palavras_shopee ?? []).join("\n"));
+      m.ofertas_por_palavra ??= 10;
+      setC(m); setPalavras((m.palavras_busca ?? []).join("\n"));
     });
   }, []);
 
   if (!c) return null;
 
   async function salvar() {
-    const final = { ...c!, palavras_shopee: palavras.split("\n").map((p) => p.trim()).filter(Boolean) };
+    const final = { ...c!, palavras_busca: palavras.split("\n").map((p) => p.trim()).filter(Boolean) };
     const linhas = Object.entries(final).map(([chave, valor]) => ({ chave, valor }));
     const { error } = await supabase.from("config").upsert(linhas);
     setMsg(error ? error.message : "Configurações salvas.");
@@ -50,8 +51,10 @@ export default function Config() {
           </div>
           <p className="dica">Intervalos maiores e limite diário baixo reduzem o risco de bloqueio do número.</p>
 
-          <h3>Coleta automática (Shopee)</h3>
+          <h3>Coleta automática diária (Shopee e Mercado Livre)</h3>
+          <p className="dica">O robô busca todo dia às 07h e coloca as melhores na aba Ofertas, para o senhor escolher.</p>
           <label>Palavras-chave (uma por linha)<textarea rows={6} value={palavras} onChange={(e) => setPalavras(e.target.value)} /></label>
+          <label>Ofertas por palavra-chave, por loja<input type="number" min={1} max={30} value={c.ofertas_por_palavra} onChange={(e) => setC({ ...c, ofertas_por_palavra: Number(e.target.value) })} /></label>
           <label>Desconto mínimo para entrar na lista (%)<input type="number" min={0} max={95} value={c.desconto_minimo} onChange={(e) => setC({ ...c, desconto_minimo: Number(e.target.value) })} /></label>
 
           <h3>Amazon</h3>

@@ -51,8 +51,8 @@ disparar no **WhatsApp** (grupos e/ou canais), com link de afiliado.
 Rodar localmente: `cd web && cp .env.example .env.local` (preencha) e `npm install && npm run dev`.
 
 ## Como cada loja entra
-- **Shopee** — automático pela Open API de afiliados: busca por palavras-chave, já vem com `offerLink` (link de afiliado), comissão e vendas.
-- **Mercado Livre** — manual: gere o link em *afiliados.mercadolivre.com.br → Gerador de link* e cole no “Adicionar oferta”.
+- **Shopee** — busca diária automática (07h) pela Open API de afiliados: busca por palavras-chave, já vem com `offerLink` (link de afiliado), comissão e vendas.
+- **Mercado Livre** — busca diária automática pela API oficial (precisa dos secrets `ML_CLIENT_ID` e `ML_CLIENT_SECRET`, de uma aplicação em developers.mercadolivre.com.br). O link de afiliado não tem API: na revisão, o painel copia o link do produto e abre o gerador; cole o link gerado no campo “Link de afiliado”.
 - **Amazon** — manual: cole o link do produto e o painel acrescenta sua tag (`?tag=seunome-20`). Busca automática exige a **Creators API** (substituta da PA-API 5), liberada só depois de vendas qualificadas.
 
 ## Regras do robô

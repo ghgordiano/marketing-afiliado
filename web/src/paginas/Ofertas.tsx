@@ -29,12 +29,16 @@ export default function Ofertas() {
   useEffect(() => { carregar(); }, [carregar]);
 
   async function coletar() {
-    setColetando(true); setAviso("Buscando ofertas na Shopee…");
-    try {
-      const r = await chamarFuncao("coletar-shopee", {});
-      setAviso(`Coleta concluída: ${r.novas} oferta(s) nova(s).`);
-      carregar();
-    } catch (e) { setAviso("Falha na coleta: " + (e as Error).message); }
+    setColetando(true); setAviso("Buscando ofertas na Shopee e no Mercado Livre…");
+    const partes: string[] = [];
+    for (const [fn, nome] of [["coletar-shopee", "Shopee"], ["coletar-mercadolivre", "Mercado Livre"]]) {
+      try {
+        const r = await chamarFuncao(fn, {});
+        partes.push(r.ok ? `${nome}: ${r.novas} nova(s)` : `${nome}: ${r.erro}`);
+      } catch (e) { partes.push(`${nome}: ${(e as Error).message}`); }
+    }
+    setAviso(partes.join(" · "));
+    carregar();
     setColetando(false);
   }
 
@@ -48,7 +52,7 @@ export default function Ofertas() {
       <div className="barra">
         <h1>Ofertas</h1>
         <div className="acoes">
-          <button onClick={coletar} disabled={coletando}>{coletando ? "Coletando…" : "Buscar na Shopee agora"}</button>
+          <button onClick={coletar} disabled={coletando}>{coletando ? "Buscando…" : "Buscar ofertas agora"}</button>
           <button className="primario" onClick={() => setNova(true)}>+ Adicionar oferta</button>
         </div>
       </div>
@@ -73,7 +77,7 @@ export default function Ofertas() {
       {aviso && <p className="aviso" onClick={() => setAviso("")}>{aviso}</p>}
 
       {ofertas.length === 0 ? (
-        <p className="vazio">Nenhuma oferta aqui. Use “Buscar na Shopee agora” ou “Adicionar oferta”.</p>
+        <p className="vazio">Nenhuma oferta aqui. O robô busca ofertas todo dia às 07h. Use “Buscar ofertas agora” ou “Adicionar oferta”.</p>
       ) : (
         <div className="grade">
           {ofertas.map((o) => (
@@ -93,6 +97,7 @@ export default function Ofertas() {
                   <span title="Pontuação (desconto, comissão, vendas, avaliação)">★ {Number(o.score).toFixed(0)}</span>
                   {o.comissao_pct != null && <span>comissão {Number(o.comissao_pct).toFixed(1)}%</span>}
                   {o.vendas != null && <span>{o.vendas} vendas</span>}
+                  {!o.link_afiliado && <span className="erro">sem link de afiliado</span>}
                 </div>
                 <div className="botoes">
                   <button className="primario" onClick={() => setAberta(o)}>Revisar e enviar</button>

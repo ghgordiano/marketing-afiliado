@@ -11,7 +11,7 @@ async function sha256(t: string) {
 
 async function shopee(query: string, variables: Record<string, unknown>) {
   const appId = Deno.env.get("SHOPEE_APP_ID"), secret = Deno.env.get("SHOPEE_SECRET");
-  if (!appId || !secret) throw new Error("Configure SHOPEE_APP_ID e SHOPEE_SECRET nos secrets das Edge Functions");
+  if (!appId || !secret) throw new Error("Shopee ainda sem credenciais (SHOPEE_APP_ID e SHOPEE_SECRET) — aguardando aprovação da Open API");
   const payload = JSON.stringify({ query, variables });
   const ts = Math.floor(Date.now() / 1000);
   const sig = await sha256(`${appId}${ts}${payload}${secret}`);
@@ -39,7 +39,8 @@ Deno.serve(async (req) => {
   try {
     const body = await req.json().catch(() => ({}));
     const cfg = await lerConfig(db);
-    const palavras: string[] = body.palavras ?? cfg.palavras_shopee ?? [];
+    const palavras: string[] = body.palavras ?? cfg.palavras_busca ?? [];
+    const porPalavra = Number(cfg.ofertas_por_palavra ?? 10);
     const descMin = Number(cfg.desconto_minimo ?? 0);
     let gravadas = 0;
 
@@ -63,6 +64,8 @@ Deno.serve(async (req) => {
           return { o, desc };
         })
         .filter((x: any) => x.desc >= descMin)
+        .sort((a: any, b: any) => b.desc - a.desc)
+        .slice(0, porPalavra)
         .map((x: any) => x.o);
 
       if (linhas.length) {
@@ -73,8 +76,8 @@ Deno.serve(async (req) => {
         gravadas += count ?? 0;
       }
     }
-    return json({ ok: true, palavras: palavras.length, novas: gravadas });
+    return json({ ok: true, loja: "shopee", novas: gravadas });
   } catch (e) {
-    return json({ erro: String(e?.message ?? e) }, 500);
+    return json({ ok: false, loja: "shopee", erro: String(e?.message ?? e) }, 200);
   }
 });
