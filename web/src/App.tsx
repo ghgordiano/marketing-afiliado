@@ -6,6 +6,7 @@ import Fila from "./paginas/Fila";
 import Destinos from "./paginas/Destinos";
 import Config from "./paginas/Config";
 import Login from "./paginas/Login";
+import TrocarSenha from "./paginas/TrocarSenha";
 
 const ABAS = [
   ["ofertas", "Ofertas"], ["fila", "Fila de disparo"], ["destinos", "Grupos e canais"], ["config", "Configurações"],
@@ -15,10 +16,14 @@ type Aba = (typeof ABAS)[number][0];
 export default function App() {
   const [sessao, setSessao] = useState<Session | null | undefined>(undefined);
   const [aba, setAba] = useState<Aba>("ofertas");
+  const [trocarSenha, setTrocarSenha] = useState(false);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSessao(data.session));
-    const { data } = supabase.auth.onAuthStateChange((_e, s) => setSessao(s));
+    const { data } = supabase.auth.onAuthStateChange((evento, s) => {
+      setSessao(s);
+      if (evento === "PASSWORD_RECOVERY") setTrocarSenha(true); // veio do link "esqueci minha senha"
+    });
     return () => data.subscription.unsubscribe();
   }, []);
 
@@ -34,6 +39,7 @@ export default function App() {
             <button key={k} className={aba === k ? "ativa" : ""} onClick={() => setAba(k)}>{r}</button>
           ))}
         </nav>
+        <button className="link" onClick={() => setTrocarSenha(true)}>Alterar senha</button>
         <button className="link" onClick={() => supabase.auth.signOut()}>Sair</button>
       </header>
       <main>
@@ -42,6 +48,7 @@ export default function App() {
         {aba === "destinos" && <Destinos />}
         {aba === "config" && <Config />}
       </main>
+      {trocarSenha && <TrocarSenha fechar={() => setTrocarSenha(false)} />}
     </div>
   );
 }
