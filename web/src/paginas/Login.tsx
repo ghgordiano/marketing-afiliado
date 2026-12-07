@@ -1,3 +1,4 @@
+import Marca from "../Marca";
 import { useState } from "react";
 import { supabase } from "../supabase";
 
@@ -28,7 +29,8 @@ export default function Login() {
   return (
     <div className="login">
       <form onSubmit={entrar} className="cartao">
-        <div className="marca"><span className="logo">MA</span> MARKETING AFILIADO</div>
+        <Marca />
+        <p className="sub">Escolha as ofertas. O robô publica no WhatsApp.</p>
         <label>E-mail<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="username" /></label>
         {!esqueci && (
           <label>Senha<input type="password" value={senha} onChange={(e) => setSenha(e.target.value)} required autoComplete="current-password" /></label>

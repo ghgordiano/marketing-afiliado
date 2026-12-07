@@ -3,7 +3,10 @@ import { brl, chamarFuncao, NOME_PLAT, supabase, type Oferta } from "../supabase
 import Revisar from "./Revisar";
 import NovaOferta from "./NovaOferta";
 
-const STATUS = ["nova", "aprovada", "enviada", "descartada"] as const;
+const STATUS = [["nova", "Novas"], ["aprovada", "Aprovadas"], ["enviada", "Enviadas"], ["descartada", "Descartadas"], ["", "Todas"]] as const;
+const TITULO: Record<string, string> = {
+  nova: "Esperando sua escolha", aprovada: "Aprovadas para envio", enviada: "Já enviadas", descartada: "Descartadas", "": "Todas as ofertas",
+};
 
 export default function Ofertas() {
   const [ofertas, setOfertas] = useState<Oferta[]>([]);
@@ -50,19 +53,21 @@ export default function Ofertas() {
   return (
     <section>
       <div className="barra">
-        <h1>Ofertas</h1>
+        <div>
+          <h1>{TITULO[status]}</h1>
+          <p className="sub">{ofertas.length === 1 ? "1 oferta" : `${ofertas.length} ofertas`}, as mais vantajosas primeiro</p>
+        </div>
         <div className="acoes">
           <button onClick={coletar} disabled={coletando}>{coletando ? "Buscando…" : "Buscar ofertas agora"}</button>
-          <button className="primario" onClick={() => setNova(true)}>+ Adicionar oferta</button>
+          <button className="primario" onClick={() => setNova(true)}>Adicionar oferta</button>
         </div>
       </div>
 
       <div className="filtros">
         <div className="pilulas">
-          {STATUS.map((s) => (
-            <button key={s} className={status === s ? "ativa" : ""} onClick={() => setStatus(s)}>{s}</button>
+          {STATUS.map(([s, rotulo]) => (
+            <button key={s} className={status === s ? "ativa" : ""} aria-pressed={status === s} onClick={() => setStatus(s)}>{rotulo}</button>
           ))}
-          <button className={status === "" ? "ativa" : ""} onClick={() => setStatus("")}>todas</button>
         </div>
         <select value={plat} onChange={(e) => setPlat(e.target.value)}>
           <option value="">Todas as lojas</option>
@@ -77,30 +82,38 @@ export default function Ofertas() {
       {aviso && <p className="aviso" onClick={() => setAviso("")}>{aviso}</p>}
 
       {ofertas.length === 0 ? (
-        <p className="vazio">Nenhuma oferta aqui. O robô busca ofertas todo dia às 07h. Use “Buscar ofertas agora” ou “Adicionar oferta”.</p>
+        <div className="vazio">
+          <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M6 10h30l22 22-26 26L6 32z" fill="#FFD23F" stroke="#13233A" strokeWidth="3" strokeLinejoin="round"/><circle cx="20" cy="24" r="5" fill="#13233A"/></svg>
+          <h2>Nenhuma oferta por aqui</h2>
+          <p>O robô procura ofertas todo dia às 7h. Para não esperar, busque agora ou cadastre uma oferta que o senhor encontrou.</p>
+          <div className="acoes centro">
+            <button onClick={coletar} disabled={coletando}>Buscar ofertas agora</button>
+            <button className="primario" onClick={() => setNova(true)}>Adicionar oferta</button>
+          </div>
+        </div>
       ) : (
         <div className="grade">
           {ofertas.map((o) => (
             <article key={o.id} className="oferta">
               <div className="img">
-                {o.imagem_url ? <img src={o.imagem_url} alt="" loading="lazy" /> : <span>sem imagem</span>}
-                {o.desconto_pct > 0 && <span className="selo">-{Math.round(o.desconto_pct)}%</span>}
+                {o.imagem_url ? <img src={o.imagem_url} alt="" loading="lazy" /> : <span>sem foto</span>}
+                {o.desconto_pct > 0 && <span className="selo" aria-label={`${Math.round(o.desconto_pct)}% de desconto`}>−{Math.round(o.desconto_pct)}%</span>}
+                <div className="etiqueta">
+                  {o.preco_original && o.preco_original > (o.preco ?? 0) && <s>de {brl(o.preco_original)}</s>}
+                  <strong>{brl(o.preco)}</strong>
+                </div>
               </div>
               <div className="corpo">
                 <span className={`plat ${o.plataforma}`}>{NOME_PLAT[o.plataforma]}</span>
                 <h3 title={o.titulo}>{o.titulo}</h3>
-                <div className="precos">
-                  {o.preco_original && o.preco_original > (o.preco ?? 0) && <s>{brl(o.preco_original)}</s>}
-                  <strong>{brl(o.preco)}</strong>
-                </div>
                 <div className="meta">
-                  <span title="Pontuação (desconto, comissão, vendas, avaliação)">★ {Number(o.score).toFixed(0)}</span>
+                  <span title="Pontuação: soma de desconto, comissão, vendas e avaliação">Pontuação {Number(o.score).toFixed(0)}</span>
                   {o.comissao_pct != null && <span>comissão {Number(o.comissao_pct).toFixed(1)}%</span>}
                   {o.vendas != null && <span>{o.vendas} vendas</span>}
                   {!o.link_afiliado && <span className="erro">sem link de afiliado</span>}
                 </div>
                 <div className="botoes">
-                  <button className="primario" onClick={() => setAberta(o)}>Revisar e enviar</button>
+                  <button className="enviar" onClick={() => setAberta(o)}>Revisar e enviar</button>
                   {o.status !== "descartada" && <button onClick={() => descartar(o)}>Descartar</button>}
                 </div>
               </div>

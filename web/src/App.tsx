@@ -1,3 +1,4 @@
+import Marca from "./Marca";
 import { useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
@@ -33,7 +34,7 @@ export default function App() {
   return (
     <div className="app">
       <header className="topo">
-        <div className="marca"><span className="logo">MA</span> MARKETING AFILIADO</div>
+        <Marca />
         <nav>
           {ABAS.map(([k, r]) => (
             <button key={k} className={aba === k ? "ativa" : ""} onClick={() => setAba(k)}>{r}</button>

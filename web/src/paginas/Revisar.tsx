@@ -112,12 +112,12 @@ export default function Revisar({ oferta, fechar }: { oferta: Oferta; fechar: ()
             </label>
             {msg && <p className="aviso">{msg}</p>}
             <div className="acoes">
-              <button className="primario" onClick={() => enfileirar(false)} disabled={ocupado}>{quando ? "Agendar" : "Colocar na fila"}</button>
+              <button className="enviar" onClick={() => enfileirar(false)} disabled={ocupado}>{quando ? "Agendar" : "Colocar na fila"}</button>
               {!quando && <button onClick={() => enfileirar(true)} disabled={ocupado}>Enviar agora</button>}
             </div>
           </div>
           <div>
-            <h4>Prévia no WhatsApp</h4>
+            <h4>Como vai aparecer no WhatsApp</h4>
             <div className="whats">
               <div className="balao">
                 {comImagem && oferta.imagem_url && <img src={oferta.imagem_url} alt="" />}
