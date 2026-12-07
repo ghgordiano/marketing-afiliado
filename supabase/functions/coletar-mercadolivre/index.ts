@@ -1,19 +1,8 @@
 // Busca ofertas no Mercado Livre (API oficial de busca) e grava em public.ofertas.
-// Secrets opcionais: ML_CLIENT_ID, ML_CLIENT_SECRET (developers.mercadolivre.com.br > Minhas aplicações).
+// Secrets: ML_CLIENT_ID, ML_CLIENT_SECRET (developers.mercadolivre.com.br) + conta conectada pelo painel (Configurações).
 // O link de afiliado do ML não tem API: fica vazio e o painel pede para colar o link gerado na Central de Afiliados.
 import { admin, autorizar, cors, json, lerConfig, montarTexto } from "../_shared/comum.ts";
-
-async function tokenApp(): Promise<string | null> {
-  const id = Deno.env.get("ML_CLIENT_ID"), secret = Deno.env.get("ML_CLIENT_SECRET");
-  if (!id || !secret) return null;
-  const r = await fetch("https://api.mercadolibre.com/oauth/token", {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
-    body: new URLSearchParams({ grant_type: "client_credentials", client_id: id, client_secret: secret }),
-  });
-  if (!r.ok) throw new Error(`Mercado Livre (token) ${r.status}: ${(await r.text()).slice(0, 200)}`);
-  return (await r.json()).access_token ?? null;
-}
+import { tokenML } from "../_shared/ml.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -25,7 +14,7 @@ Deno.serve(async (req) => {
     const palavras: string[] = cfg.palavras_busca ?? [];
     const descMin = Number(cfg.desconto_minimo ?? 0);
     const porPalavra = Number(cfg.ofertas_por_palavra ?? 10);
-    const token = await tokenApp();
+    const token = await tokenML(db);
     const headers: Record<string, string> = { Accept: "application/json" };
     if (token) headers.Authorization = `Bearer ${token}`;
     let gravadas = 0;
@@ -35,7 +24,7 @@ Deno.serve(async (req) => {
       const r = await fetch(url, { headers });
       if (!r.ok) {
         const dica = r.status === 403 || r.status === 401
-          ? " — crie uma aplicação em developers.mercadolivre.com.br e salve ML_CLIENT_ID e ML_CLIENT_SECRET nos secrets"
+          ? (token ? " — o ML recusou a busca mesmo com a conta conectada" : " — conecte sua conta do Mercado Livre em Configurações")
           : "";
         throw new Error(`Mercado Livre ${r.status}${dica}`);
       }

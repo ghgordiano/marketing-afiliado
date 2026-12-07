@@ -1,5 +1,11 @@
 import { useEffect, useState } from "react";
-import { montarTexto, supabase, whatsHtml } from "../supabase";
+import { chamarFuncao, montarTexto, supabase, whatsHtml } from "../supabase";
+
+const RETORNO_ML: Record<string, string> = {
+  ok: "✅ Conta do Mercado Livre conectada! A coleta diária já pode buscar ofertas lá.",
+  erro: "Não foi possível concluir a conexão com o Mercado Livre. Confira o Client ID, a Secret Key e a URI de redirecionamento.",
+  invalido: "A conexão com o Mercado Livre expirou ou veio incompleta. Tente de novo.",
+};
 
 type Cfg = {
   intervalo_minutos: number; limite_diario: number; janela_envio: { inicio: number; fim: number };
@@ -14,7 +20,18 @@ const EXEMPLO = {
 export default function Config() {
   const [c, setC] = useState<Cfg | null>(null);
   const [palavras, setPalavras] = useState("");
-  const [msg, setMsg] = useState("");
+  const [msg, setMsg] = useState(() => {
+    const r = new URLSearchParams(location.search).get("ml");
+    if (r) history.replaceState(null, "", location.pathname);
+    return r ? RETORNO_ML[r] ?? "" : "";
+  });
+
+  async function conectarML() {
+    try {
+      const { url } = await chamarFuncao("ml-oauth", {});
+      location.href = url;
+    } catch (e) { setMsg((e as Error).message); }
+  }
 
   useEffect(() => {
     supabase.from("config").select("chave, valor").then(({ data }) => {
@@ -56,6 +73,10 @@ export default function Config() {
           <label>Palavras-chave (uma por linha)<textarea rows={6} value={palavras} onChange={(e) => setPalavras(e.target.value)} /></label>
           <label>Ofertas por palavra-chave, por loja<input type="number" min={1} max={30} value={c.ofertas_por_palavra} onChange={(e) => setC({ ...c, ofertas_por_palavra: Number(e.target.value) })} /></label>
           <label>Desconto mínimo para entrar na lista (%)<input type="number" min={0} max={95} value={c.desconto_minimo} onChange={(e) => setC({ ...c, desconto_minimo: Number(e.target.value) })} /></label>
+
+          <h3>Mercado Livre</h3>
+          <p className="dica">Para o robô buscar ofertas no ML, conecte sua conta uma vez. Se o ML pedir de novo no futuro, é só repetir.</p>
+          <button type="button" onClick={conectarML}>Conectar conta do Mercado Livre</button>
 
           <h3>Amazon</h3>
           <label>Tag de associado<input value={c.amazon_tag} onChange={(e) => setC({ ...c, amazon_tag: e.target.value })} placeholder="seunome-20" /></label>

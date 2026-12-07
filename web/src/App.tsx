@@ -15,7 +15,7 @@ type Aba = (typeof ABAS)[number][0];
 
 export default function App() {
   const [sessao, setSessao] = useState<Session | null | undefined>(undefined);
-  const [aba, setAba] = useState<Aba>("ofertas");
+  const [aba, setAba] = useState<Aba>(new URLSearchParams(location.search).has("ml") ? "config" : "ofertas");
   const [trocarSenha, setTrocarSenha] = useState(false);
 
   useEffect(() => {
