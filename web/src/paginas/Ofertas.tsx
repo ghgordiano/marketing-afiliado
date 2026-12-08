@@ -107,7 +107,7 @@ export default function Ofertas() {
                 <span className={`plat ${o.plataforma}`}>{NOME_PLAT[o.plataforma]}</span>
                 <h3 title={o.titulo}>{o.titulo}</h3>
                 <div className="meta">
-                  <span title="Pontuação: soma de desconto, comissão, vendas e avaliação">Pontuação {Number(o.score).toFixed(0)}</span>
+                  <span className="nota" title="Pontuação: soma de desconto, comissão, vendas e avaliação">Pontuação {Number(o.score).toFixed(0)}</span>
                   {o.comissao_pct != null && <span>comissão {Number(o.comissao_pct).toFixed(1)}%</span>}
                   {o.vendas != null && <span>{o.vendas} vendas</span>}
                   {!o.link_afiliado && <span className="erro">sem link de afiliado</span>}
