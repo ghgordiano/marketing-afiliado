@@ -55,6 +55,19 @@ Rodar localmente: `cd web && cp .env.example .env.local` (preencha) e `npm insta
 - **Mercado Livre** — busca diária automática pela API oficial (precisa dos secrets `ML_CLIENT_ID` e `ML_CLIENT_SECRET`, de uma aplicação em developers.mercadolivre.com.br). O link de afiliado não tem API: na revisão, o painel copia o link do produto e abre o gerador; cole o link gerado no campo “Link de afiliado”.
 - **Amazon** — manual: cole o link do produto e o painel acrescenta sua tag (`?tag=seunome-20`). Busca automática exige a **Creators API** (substituta da PA-API 5), liberada só depois de vendas qualificadas.
 
+## Equipe de agentes
+| Agente | Função | Quando |
+|---|---|---|
+| Garimpeiro | `coletar-shopee` e `coletar-mercadolivre` | todo dia às 7h |
+| Curador | nota 0–100 + motivo, aprendendo com as decisões do diretor (`equipe`) | de hora em hora, 7h–22h |
+| Redator | reescreve o texto das melhores ofertas sem inventar dados (`equipe`) | logo após o Curador |
+| Revisor | barra produto repetido no mesmo destino (`disparar`) | a cada envio |
+| Publicador | envia via Evolution API (`disparar`) | a cada minuto |
+| Piloto automático | aprova sozinho as ofertas que passam nas regras (`equipe`) | só no modo automático |
+| Gerente | relatório do dia (`gerente`) | 21h30 |
+
+Os agentes com IA usam o secret `ANTHROPIC_API_KEY` (modelo em `ANTHROPIC_MODEL`, padrão `claude-opus-5-5`). Sem a chave, o Curador dá notas automáticas e o Redator fica parado.
+
 ## Regras do robô
 - Envia 1 mensagem por vez, respeitando **intervalo**, **limite diário** e **janela de horário** (Configurações).
 - 3 tentativas por envio; depois fica como **erro** na fila, com o motivo.

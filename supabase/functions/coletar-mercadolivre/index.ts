@@ -2,6 +2,7 @@
 // Secrets: ML_CLIENT_ID, ML_CLIENT_SECRET (developers.mercadolivre.com.br) + conta conectada pelo painel (Configurações).
 // O link de afiliado do ML não tem API: fica vazio e o painel pede para colar o link gerado na Central de Afiliados.
 import { admin, autorizar, cors, json, lerConfig, montarTexto } from "../_shared/comum.ts";
+import { registrar } from "../_shared/ia.ts";
 import { tokenML } from "../_shared/ml.ts";
 
 Deno.serve(async (req) => {
@@ -54,8 +55,11 @@ Deno.serve(async (req) => {
         gravadas += count ?? 0;
       }
     }
+    await registrar(db, "Garimpeiro", `Trouxe ${gravadas} oferta(s) nova(s) do Mercado Livre`, `${palavras.length} palavra(s)-chave pesquisada(s)`);
     return json({ ok: true, loja: "mercadolivre", novas: gravadas });
   } catch (e) {
-    return json({ ok: false, loja: "mercadolivre", erro: String((e as Error)?.message ?? e) }, 200);
+    const msg = String((e as Error)?.message ?? e);
+    await registrar(db, "Garimpeiro", "Não conseguiu buscar no Mercado Livre", msg);
+    return json({ ok: false, loja: "mercadolivre", erro: msg }, 200);
   }
 });

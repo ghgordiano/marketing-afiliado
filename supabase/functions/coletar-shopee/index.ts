@@ -1,6 +1,7 @@
 // Busca ofertas na Shopee Affiliate Open API (GraphQL) e grava em public.ofertas.
 // Secrets: SHOPEE_APP_ID, SHOPEE_SECRET (painel affiliate.shopee.com.br > Open API)
 import { admin, autorizar, cors, json, lerConfig, montarTexto } from "../_shared/comum.ts";
+import { registrar } from "../_shared/ia.ts";
 
 const ENDPOINT = "https://open-api.affiliate.shopee.com.br/graphql";
 
@@ -76,8 +77,11 @@ Deno.serve(async (req) => {
         gravadas += count ?? 0;
       }
     }
+    await registrar(db, "Garimpeiro", `Trouxe ${gravadas} oferta(s) nova(s) da Shopee`, `${palavras.length} palavra(s)-chave pesquisada(s)`);
     return json({ ok: true, loja: "shopee", novas: gravadas });
   } catch (e) {
-    return json({ ok: false, loja: "shopee", erro: String(e?.message ?? e) }, 200);
+    const msg = String(e?.message ?? e);
+    await registrar(db, "Garimpeiro", "Não conseguiu buscar na Shopee", msg);
+    return json({ ok: false, loja: "shopee", erro: msg }, 200);
   }
 });

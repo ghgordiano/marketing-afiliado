@@ -1,0 +1,135 @@
+// A equipe trabalhando em sequência: Curador -> Redator -> Piloto automático.
+// Chamada pelo pg_cron (de hora em hora, 07h–22h) e pelo botão "Rodar equipe agora" do painel.
+import { admin, autorizar, cors, json, lerConfig } from "../_shared/comum.ts";
+import { perguntarJSON, perguntarTexto, registrar, REGRAS_REDATOR, temIA } from "../_shared/ia.ts";
+
+const LOTE_CURADOR = 25;
+const LOTE_REDATOR = 10;
+
+type Avaliacao = { id: string; nota: number; motivo: string };
+
+async function curador(db: any, cfg: Record<string, any>) {
+  const { data: novas } = await db.from("ofertas")
+    .select("id, plataforma, titulo, preco, preco_original, desconto_pct, comissao_pct, vendas, avaliacao, loja, score, link_afiliado")
+    .eq("status", "nova").is("nota_ia", null).order("score", { ascending: false }).limit(LOTE_CURADOR);
+  if (!novas?.length) return 0;
+
+  let avaliacoes: Avaliacao[];
+  if (temIA()) {
+    // Histórico das decisões do diretor: é assim que o Curador aprende o gosto do grupo
+    const { data: hist } = await db.from("ofertas")
+      .select("titulo, preco, desconto_pct, plataforma, status")
+      .eq("decisao", "usuario").order("decidido_em", { ascending: false }).limit(40);
+    const historico = (hist ?? []).map((h: any) =>
+      `- ${h.status === "descartada" ? "DESCARTOU" : "APROVOU"}: ${h.titulo} (R$ ${h.preco}, ${Math.round(h.desconto_pct)}% off, ${h.plataforma})`).join("\n");
+
+    const sistema = `Você é o Curador de um grupo de ofertas de afiliado no WhatsApp.
+Perfil do grupo: ${cfg.nicho ?? "ofertas variadas"}.
+Dê a cada oferta uma nota de 0 a 100 para "vale a pena publicar no grupo", considerando: desconto real, preço final atraente, apelo do produto para o perfil do grupo, reputação (vendas, avaliação) e comissão.
+Desconfie de descontos inflados (preço "de" irreal) e de produtos genéricos sem avaliação.
+${historico ? `Decisões recentes do dono do grupo (aprenda o gosto dele):\n${historico}` : "Ainda não há decisões do dono do grupo; use bom senso."}
+O motivo deve ter uma frase curta, em português, citando o fator decisivo.`;
+
+    const pedido = "Avalie estas ofertas:\n" + novas.map((o: any) =>
+      `id=${o.id} | ${o.plataforma} | ${o.titulo} | por R$ ${o.preco}${o.preco_original ? ` (de R$ ${o.preco_original}, ${Math.round(o.desconto_pct)}% off)` : ""}` +
+      `${o.comissao_pct != null ? ` | comissão ${o.comissao_pct}%` : ""}${o.vendas != null ? ` | ${o.vendas} vendas` : ""}${o.avaliacao ? ` | nota ${o.avaliacao}` : ""}`).join("\n");
+
+    const r = await perguntarJSON<{ avaliacoes: Avaliacao[] }>(sistema, pedido, {
+      type: "object",
+      properties: {
+        avaliacoes: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: { id: { type: "string" }, nota: { type: "integer" }, motivo: { type: "string" } },
+            required: ["id", "nota", "motivo"],
+            additionalProperties: false,
+          },
+        },
+      },
+      required: ["avaliacoes"],
+      additionalProperties: false,
+    });
+    const validos = new Set(novas.map((o: any) => o.id));
+    avaliacoes = r.avaliacoes.filter((a) => validos.has(a.id));
+  } else {
+    // Sem IA: nota automática a partir da pontuação (desconto, comissão, vendas, avaliação)
+    avaliacoes = novas.map((o: any) => ({
+      id: o.id, nota: Math.max(0, Math.min(100, Math.round(Number(o.score)))),
+      motivo: "Nota automática (sem IA): baseada em desconto, comissão e vendas.",
+    }));
+  }
+
+  for (const a of avaliacoes) {
+    await db.from("ofertas").update({
+      nota_ia: Math.max(0, Math.min(100, Math.round(a.nota))), motivo_ia: a.motivo, curado_em: new Date().toISOString(),
+    }).eq("id", a.id);
+  }
+  const corte = Number(cfg.auto_nota_min ?? 80);
+  const altas = avaliacoes.filter((a) => a.nota >= corte).length;
+  await registrar(db, "Curador", `Avaliou ${avaliacoes.length} oferta(s)`,
+    `${altas} com nota ${corte} ou mais${temIA() ? "" : " · sem IA: notas automáticas"}`);
+  return avaliacoes.length;
+}
+
+async function redator(db: any, cfg: Record<string, any>) {
+  if (!temIA()) return 0;
+  const minimo = Math.max(40, Number(cfg.auto_nota_min ?? 80) - 30);
+  const { data: lista } = await db.from("ofertas").select("id, texto, link_afiliado, link_produto")
+    .eq("status", "nova").eq("texto_ia", false).gte("nota_ia", minimo)
+    .order("nota_ia", { ascending: false }).limit(LOTE_REDATOR);
+  let feitos = 0;
+  for (const o of lista ?? []) {
+    if (!o.texto) continue;
+    try {
+      const novo = await perguntarTexto(REGRAS_REDATOR, o.texto);
+      const link = o.link_afiliado || o.link_produto;
+      const ok = novo && (!link || novo.includes(link)); // só aceita se o link foi preservado
+      await db.from("ofertas").update(ok ? { texto: novo, texto_ia: true } : { texto_ia: true }).eq("id", o.id);
+      if (ok) feitos++;
+    } catch (e) { console.error("Redator:", e); }
+  }
+  if (feitos) await registrar(db, "Redator", `Escreveu ${feitos} texto(s)`, "Para as ofertas mais bem avaliadas pelo Curador");
+  return feitos;
+}
+
+async function piloto(db: any, cfg: Record<string, any>) {
+  if (cfg.modo_autonomia !== "automatico") return 0;
+  const inicio = new Date(); inicio.setUTCHours(3, 0, 0, 0); // 00h em Brasília
+  if (inicio > new Date()) inicio.setUTCDate(inicio.getUTCDate() - 1);
+  const { count } = await db.from("ofertas").select("id", { count: "exact", head: true })
+    .eq("decisao", "piloto").gte("decidido_em", inicio.toISOString());
+  const restante = Number(cfg.auto_max_dia ?? 8) - (count ?? 0);
+  if (restante <= 0) return 0;
+
+  const { data: cand } = await db.from("ofertas").select("id, titulo, nota_ia")
+    .eq("status", "nova").gte("nota_ia", Number(cfg.auto_nota_min ?? 80))
+    .gte("desconto_pct", Number(cfg.auto_desconto_min ?? 30)).not("link_afiliado", "is", null)
+    .order("nota_ia", { ascending: false }).limit(restante);
+  let aprovadas = 0;
+  for (const o of cand ?? []) {
+    await db.from("ofertas").update({ decisao: "piloto" }).eq("id", o.id);
+    const { error } = await db.rpc("enfileirar_oferta", { p_oferta: o.id });
+    if (error) { await db.from("ofertas").update({ decisao: null }).eq("id", o.id); continue; }
+    aprovadas++;
+    await registrar(db, "Piloto automático", `Aprovou "${o.titulo}"`, `Nota ${o.nota_ia} · foi para a fila de envio`);
+  }
+  return aprovadas;
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  const db = admin();
+  if (!(await autorizar(req, db))) return json({ erro: "não autorizado" }, 401);
+  const cfg = await lerConfig(db);
+  const resultado: Record<string, unknown> = {};
+  for (const [nome, etapa] of [["curador", curador], ["redator", redator], ["piloto", piloto]] as const) {
+    try { resultado[nome] = await etapa(db, cfg); }
+    catch (e) {
+      const msg = String((e as Error)?.message ?? e);
+      resultado[nome] = { erro: msg };
+      await registrar(db, nome === "piloto" ? "Piloto automático" : nome[0].toUpperCase() + nome.slice(1), "Encontrou um problema", msg);
+    }
+  }
+  return json({ ok: true, ...resultado });
+});

@@ -20,7 +20,7 @@ export default function Ofertas() {
   const [coletando, setColetando] = useState(false);
 
   const carregar = useCallback(async () => {
-    let q = supabase.from("ofertas").select("*").order("score", { ascending: false }).limit(200);
+    let q = supabase.from("ofertas").select("*").order("nota_ia", { ascending: false, nullsFirst: false }).order("score", { ascending: false }).limit(200);
     if (status) q = q.eq("status", status);
     if (plat) q = q.eq("plataforma", plat);
     if (descMin > 0) q = q.gte("desconto_pct", descMin);
@@ -106,6 +106,12 @@ export default function Ofertas() {
               <div className="corpo">
                 <span className={`plat ${o.plataforma}`}>{NOME_PLAT[o.plataforma]}</span>
                 <h3 title={o.titulo}>{o.titulo}</h3>
+                {o.nota_ia != null && (
+                  <p className="curador" title={o.motivo_ia ?? ""}>
+                    <span className={`nota-ia ${o.nota_ia >= 80 ? "alta" : o.nota_ia >= 50 ? "media" : "baixa"}`}>{o.nota_ia}</span>
+                    {o.motivo_ia}
+                  </p>
+                )}
                 <div className="meta">
                   <span className="nota" title="Pontuação: soma de desconto, comissão, vendas e avaliação">Pontuação {Number(o.score).toFixed(0)}</span>
                   {o.comissao_pct != null && <span>comissão {Number(o.comissao_pct).toFixed(1)}%</span>}

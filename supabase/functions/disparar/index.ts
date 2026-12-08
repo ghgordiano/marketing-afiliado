@@ -2,6 +2,7 @@
 // Chamado a cada minuto pelo pg_cron, ou pelo painel ({ disparo_id } para "enviar agora").
 // Secrets: EVOLUTION_URL, EVOLUTION_APIKEY, EVOLUTION_INSTANCIA
 import { admin, autorizar, cors, json, lerConfig } from "../_shared/comum.ts";
+import { registrar } from "../_shared/ia.ts";
 
 async function enviar(jid: string, texto: string, imagem?: string | null) {
   const urlBase = Deno.env.get("EVOLUTION_URL");
@@ -47,7 +48,7 @@ Deno.serve(async (req) => {
       return json({ ok: true, motivo: "aguardando intervalo" });
   }
 
-  let q = db.from("disparos").select("id, texto, imagem_url, oferta_id, tentativas, destinos(jid, ativo)")
+  let q = db.from("disparos").select("id, texto, imagem_url, oferta_id, destino_id, tentativas, destinos(nome, jid, ativo), ofertas(titulo, plataforma, id_externo)")
     .eq("status", "pendente");
   q = manual ? q.eq("id", body.disparo_id) : q.lte("agendado_para", new Date().toISOString())
     .order("agendado_para").limit(1);
@@ -59,17 +60,38 @@ Deno.serve(async (req) => {
     .eq("id", item.id).eq("status", "pendente").select("id");
   if (!trava?.length) return json({ ok: true, motivo: "item já em envio" });
 
+  const d: any = item.destinos, of: any = item.ofertas;
+
+  // Revisor de qualidade: barra repetição do mesmo produto no mesmo destino
+  const dias = Number(cfg.repeticao_dias ?? 7);
+  if (of?.id_externo && dias > 0) {
+    const desde = new Date(Date.now() - dias * 86400_000).toISOString();
+    const { data: iguais } = await db.from("ofertas").select("id")
+      .eq("plataforma", of.plataforma).eq("id_externo", of.id_externo);
+    const ids = (iguais ?? []).map((x: any) => x.id);
+    const { count } = await db.from("disparos").select("id", { count: "exact", head: true })
+      .in("oferta_id", ids).eq("destino_id", item.destino_id).eq("status", "enviado").gte("enviado_em", desde);
+    if ((count ?? 0) > 0) {
+      const motivo = `Barrado pelo Revisor: este produto já foi enviado para "${d?.nome}" nos últimos ${dias} dias`;
+      await db.from("disparos").update({ status: "cancelado", erro: motivo }).eq("id", item.id);
+      await registrar(db, "Revisor", `Barrou "${of.titulo}"`, motivo);
+      return json({ ok: true, motivo });
+    }
+  }
+
   try {
-    const d: any = item.destinos;
     if (!d?.ativo) throw new Error("destino inativo");
     await enviar(d.jid, item.texto, item.imagem_url);
     await db.from("disparos").update({ status: "enviado", enviado_em: new Date().toISOString(), erro: null }).eq("id", item.id);
     await db.from("ofertas").update({ status: "enviada" }).eq("id", item.oferta_id);
+    await registrar(db, "Publicador", `Enviou "${of?.titulo ?? "oferta"}"`, `Para ${d.nome}`);
     return json({ ok: true, enviado: item.id });
   } catch (e) {
     const msg = String(e?.message ?? e);
     // até 3 tentativas, depois fica como erro
-    await db.from("disparos").update({ status: item.tentativas + 1 >= 3 ? "erro" : "pendente", erro: msg }).eq("id", item.id);
+    const desistiu = item.tentativas + 1 >= 3;
+    await db.from("disparos").update({ status: desistiu ? "erro" : "pendente", erro: msg }).eq("id", item.id);
+    if (desistiu) await registrar(db, "Publicador", `Não conseguiu enviar "${of?.titulo ?? "oferta"}"`, msg);
     return json({ erro: msg }, 500);
   }
 });
