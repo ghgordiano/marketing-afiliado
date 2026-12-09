@@ -45,9 +45,19 @@ Deno.serve(async (req) => {
     const descMin = Number(cfg.desconto_minimo ?? 0);
     let gravadas = 0;
 
+    const falhas: string[] = [];
     for (const keyword of palavras) {
-      // sortType 2 = mais vendidos (ver documentação da Open API)
-      const data = await shopee(QUERY, { keyword, page: 1, limit: 20, sortType: 2 });
+      // sortType 2 = mais vendidos. A Shopee às vezes devolve "System Error" (10000): tenta 2 vezes e segue
+      let data: any = null;
+      for (let tentativa = 1; tentativa <= 2 && !data; tentativa++) {
+        try { data = await shopee(QUERY, { keyword, page: 1, limit: 20, sortType: 2 }); }
+        catch (e) {
+          if (String((e as Error)?.message).includes("sem credenciais")) throw e;
+          if (tentativa === 2) { falhas.push(keyword); console.error("Shopee", keyword, e); }
+          else await new Promise((r) => setTimeout(r, 1500));
+        }
+      }
+      if (!data) continue;
       const linhas = (data?.productOfferV2?.nodes ?? [])
         .map((n: any) => {
           const preco = Number(n.priceMin);
@@ -77,8 +87,10 @@ Deno.serve(async (req) => {
         gravadas += count ?? 0;
       }
     }
-    await registrar(db, "Garimpeiro", `Trouxe ${gravadas} oferta(s) nova(s) da Shopee`, `${palavras.length} palavra(s)-chave pesquisada(s)`);
-    return json({ ok: true, loja: "shopee", novas: gravadas });
+    if (falhas.length === palavras.length && palavras.length) throw new Error("A Shopee não respondeu a nenhuma palavra-chave (System Error). Tente mais tarde.");
+    await registrar(db, "Garimpeiro", `Trouxe ${gravadas} oferta(s) nova(s) da Shopee`,
+      `${palavras.length - falhas.length} de ${palavras.length} palavra(s)-chave pesquisada(s)` + (falhas.length ? ` · a Shopee falhou em: ${falhas.join(", ")}` : ""));
+    return json({ ok: true, loja: "shopee", novas: gravadas, falhas });
   } catch (e) {
     const msg = String(e?.message ?? e);
     await registrar(db, "Garimpeiro", "Não conseguiu buscar na Shopee", msg);
