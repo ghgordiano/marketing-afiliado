@@ -4,14 +4,31 @@ import { chamarFuncao, supabase } from "../supabase";
 type Atividade = { id: number; agente: string; acao: string; detalhe: string | null; criado_em: string };
 type Regras = { modo_autonomia: string; auto_nota_min: number; auto_desconto_min: number; auto_max_dia: number; repeticao_dias: number; nicho: string };
 
+/** Nomes da equipe escolhidos pelo diretor (o nome interno do cargo continua igual no sistema) */
+export const APELIDOS: Record<string, string> = {
+  Garimpeiro: "Garro",
+  Curador: "Seedorf",
+  Redator: "Doutor Sócrates",
+  Revisor: "Tite",
+  Publicador: "Memphis Depay",
+  Gerente: "Gabriel Henrique",
+};
+const apelido = (cargo: string) => APELIDOS[cargo] ?? cargo;
+/** Troca os cargos citados nos textos dos agentes pelos nomes da equipe */
+const comNomes = (t: string) => t
+  .replace(/\b(pelo|o|do) Curador\b/g, (_m, p) => `${p === "o" ? "" : p + " "}${APELIDOS.Curador}`.trim())
+  .replace(/\bCurador\b/g, APELIDOS.Curador)
+  .replace(/\bpelo Revisor\b/g, `por ${APELIDOS.Revisor}`)
+  .replace(/\bRevisor\b/g, APELIDOS.Revisor);
+
 const AGENTES = [
   { nome: "Garimpeiro", funcao: "Busca ofertas na Shopee e no Mercado Livre", quando: "Todo dia às 7h" },
   { nome: "Curador", funcao: "Dá nota de 0 a 100 e explica o motivo", quando: "De hora em hora" },
-  { nome: "Redator", funcao: "Escreve o texto das melhores ofertas", quando: "Logo após o Curador" },
+  { nome: "Redator", funcao: "Escreve o texto das melhores ofertas", quando: "Após o Seedorf" },
   { nome: "Revisor", funcao: "Barra produto repetido antes do envio", quando: "A cada envio" },
   { nome: "Publicador", funcao: "Envia ao WhatsApp respeitando os limites", quando: "A cada minuto" },
   { nome: "Piloto automático", funcao: "Aprova sozinho as ofertas com nota alta", quando: "Só quando ligado" },
-  { nome: "Gerente", funcao: "Fecha o dia com um relatório", quando: "Todo dia às 21h30" },
+  { nome: "Gerente", funcao: "O senhor. Recebe o relatório que fecha o dia", quando: "Todo dia às 21h30" },
 ];
 
 const quando = (d: string) => {
@@ -49,7 +66,7 @@ export default function Equipe() {
     try {
       const r = await chamarFuncao("equipe", {});
       const n = (v: unknown) => (typeof v === "number" ? v : 0);
-      setAviso(`Pronto: o Curador avaliou ${n(r.curador)}, o Redator escreveu ${n(r.redator)} e o piloto aprovou ${n(r.piloto)}.`);
+      setAviso(`Pronto: Seedorf avaliou ${n(r.curador)}, Doutor Sócrates escreveu ${n(r.redator)} e o piloto aprovou ${n(r.piloto)}.`);
       carregar();
     } catch (e) { setAviso("Erro: " + (e as Error).message); }
     setRodando(false);
@@ -86,13 +103,13 @@ export default function Equipe() {
           <div className="pilulas larga">
             <button className={!auto ? "ativa" : ""} aria-pressed={!auto} onClick={() => salvar({ modo_autonomia: "manual" })}>O diretor aprova tudo</button>
             <button className={auto ? "ativa" : ""} aria-pressed={auto} onClick={() => {
-              if (!pronto && !confirm("O Curador ainda não tem histórico suficiente para concordar com o senhor. Ligar o piloto automático mesmo assim?")) return;
+              if (!pronto && !confirm("Seedorf ainda não tem histórico suficiente para concordar com o senhor. Ligar o piloto automático mesmo assim?")) return;
               salvar({ modo_autonomia: "automatico" });
             }}>Piloto automático</button>
           </div>
           <p className="dica">{auto
             ? `O piloto envia sozinho até ${regras.auto_max_dia} ofertas por dia com nota ${regras.auto_nota_min}+ e desconto de ${regras.auto_desconto_min}%+. As demais esperam o senhor.`
-            : "Nada é enviado sem o senhor tocar em “Revisar e enviar”. Cada escolha ensina o Curador."}</p>
+            : "Nada é enviado sem o senhor tocar em “Revisar e enviar”. Cada escolha ensina o Seedorf."}</p>
           <div className="linha">
             <label>Nota mínima<input type="number" min={50} max={100} value={regras.auto_nota_min} onChange={(e) => setRegras({ ...regras, auto_nota_min: Number(e.target.value) })} onBlur={() => salvar({ auto_nota_min: regras.auto_nota_min })} /></label>
             <label>Desconto mínimo (%)<input type="number" min={0} max={95} value={regras.auto_desconto_min} onChange={(e) => setRegras({ ...regras, auto_desconto_min: Number(e.target.value) })} onBlur={() => salvar({ auto_desconto_min: regras.auto_desconto_min })} /></label>
@@ -101,7 +118,7 @@ export default function Equipe() {
         </div>
 
         <div className="cartao aprendizado">
-          <h3>Aprendizado do Curador</h3>
+          <h3>Aprendizado do Seedorf <span className="tag">Curador</span></h3>
           <div className="medidor">
             <span className="medidor-num">{taxa != null ? `${taxa}%` : "–"}</span>
             <span className="kpi-rot">de concordância com as suas decisões{desemp?.total ? ` (${desemp.acertos} de ${desemp.total})` : ""}</span>
@@ -110,9 +127,9 @@ export default function Equipe() {
             <span style={{ width: `${Math.min(100, ((desemp?.total ?? 0) / 30) * 100)}%` }} />
           </div>
           <p className="dica">{pronto
-            ? "O Curador já pensa como o senhor. Pode ligar o piloto automático com segurança."
+            ? "Seedorf já pensa como o senhor. Pode ligar o piloto automático com segurança."
             : `Faltam ${Math.max(0, 30 - (desemp?.total ?? 0))} decisões para medir com confiança. A recomendação para ligar o piloto é 85% ou mais.`}</p>
-          <label>Perfil do grupo (o Curador usa para dar as notas)
+          <label>Perfil do grupo (Seedorf usa para dar as notas)
             <textarea rows={2} value={regras.nicho} onChange={(e) => setRegras({ ...regras, nicho: e.target.value })} onBlur={() => salvar({ nicho: regras.nicho })} />
           </label>
         </div>
@@ -120,8 +137,8 @@ export default function Equipe() {
 
       {relatorio && (
         <div className="cartao relatorio">
-          <h3>Último relatório do Gerente <span className="tag">{quando(relatorio.criado_em)}</span></h3>
-          <p>{relatorio.detalhe}</p>
+          <h3>Último relatório do dia <span className="tag">{quando(relatorio.criado_em)}</span></h3>
+          <p>{comNomes(relatorio.detalhe ?? "")}</p>
         </div>
       )}
 
@@ -132,7 +149,8 @@ export default function Equipe() {
           const desligado = a.nome === "Piloto automático" && !auto;
           return (
             <div key={a.nome} className={`agente ${desligado ? "desligado" : ""}`}>
-              <div className="agente-topo"><strong>{a.nome}</strong><span className="tag">{desligado ? "desligado" : a.quando}</span></div>
+              <div className="agente-topo"><strong>{apelido(a.nome)}</strong><span className="tag">{desligado ? "desligado" : a.quando}</span></div>
+              <span className="cargo">{a.nome}{a.nome === "Gerente" ? " · o senhor" : ""}</span>
               <p>{a.funcao}</p>
               <span className="ultima">{ult ? `${ult.acao} · ${quando(ult.criado_em)}` : "Ainda sem atividade"}</span>
             </div>
@@ -146,7 +164,7 @@ export default function Equipe() {
           {atividades.map((a) => (
             <li key={a.id}>
               <time>{quando(a.criado_em)}</time>
-              <div><strong>{a.agente}</strong> {a.acao}{a.detalhe && <span className="detalhe">{a.detalhe}</span>}</div>
+              <div><strong>{apelido(a.agente)}</strong> {a.acao}{a.detalhe && <span className="detalhe">{comNomes(a.detalhe)}</span>}</div>
             </li>
           ))}
         </ol>

@@ -253,3 +253,5 @@ h2.secao { margin: 2rem 0 .9rem; font-size: 1.1rem; }
 .envio-manual h4 { margin-top: 0; color: var(--texto); }
 .envio-manual .acoes { margin: .3rem 0 0; }
 .confirmar-envio { display: flex; align-items: center; gap: .7rem; flex-wrap: wrap; margin-top: .8rem; padding-top: .8rem; border-top: 1px solid var(--linha); font-size: .9rem; }
+.agente .cargo { font-size: .72rem; font-weight: 600; color: var(--texto-3); margin-top: -.25rem; }
+.relatorio h3 .tag, .aprendizado h3 .tag { font-family: "Archivo", sans-serif; }
