@@ -247,3 +247,9 @@ h2.secao { margin: 2rem 0 .9rem; font-size: 1.1rem; }
   .filtros > select, .filtros > input { min-width: 0; flex: 1; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* Envio manual pelo WhatsApp do diretor */
+.envio-manual { margin-top: 1rem; border-color: rgba(34, 195, 142, .35); }
+.envio-manual h4 { margin-top: 0; color: var(--texto); }
+.envio-manual .acoes { margin: .3rem 0 0; }
+.confirmar-envio { display: flex; align-items: center; gap: .7rem; flex-wrap: wrap; margin-top: .8rem; padding-top: .8rem; border-top: 1px solid var(--linha); font-size: .9rem; }

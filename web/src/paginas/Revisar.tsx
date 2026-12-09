@@ -10,6 +10,8 @@ export default function Revisar({ oferta, fechar }: { oferta: Oferta; fechar: ()
   const [quando, setQuando] = useState("");
   const [msg, setMsg] = useState("");
   const [ocupado, setOcupado] = useState(false);
+  const [abriuWhats, setAbriuWhats] = useState(false);
+  const [copiado, setCopiado] = useState(false);
 
   useEffect(() => {
     supabase.from("destinos").select("*").eq("ativo", true).order("nome").then(({ data }) => {
@@ -68,6 +70,30 @@ export default function Revisar({ oferta, fechar }: { oferta: Oferta; fechar: ()
     setOcupado(false);
   }
 
+  /** Envio manual: abre o WhatsApp do próprio usuário com o texto pronto (sem API, sem risco ao número) */
+  async function abrirWhatsApp() {
+    await supabase.from("ofertas").update({ texto, link_afiliado: linkAf || null }).eq("id", oferta.id);
+    window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, "_blank", "noopener");
+    setAbriuWhats(true);
+  }
+
+  async function copiarTexto() {
+    try {
+      await navigator.clipboard.writeText(texto);
+      setCopiado(true);
+      setTimeout(() => setCopiado(false), 2500);
+    } catch { setMsg("Não foi possível copiar. Selecione o texto e use Ctrl + C."); }
+  }
+
+  async function marcarEnviada() {
+    setOcupado(true);
+    const { error } = await supabase.from("ofertas")
+      .update({ status: "enviada", texto, link_afiliado: linkAf || null }).eq("id", oferta.id);
+    if (error) { setMsg(error.message); setOcupado(false); return; }
+    await supabase.from("atividades").insert({ agente: "Publicador", acao: `Enviou "${oferta.titulo}"`, detalhe: "Envio manual pelo WhatsApp do diretor" });
+    fechar();
+  }
+
   const alternar = (id: string) => setMarcados((m) => m.includes(id) ? m.filter((x) => x !== id) : [...m, id]);
 
   return (
@@ -86,7 +112,7 @@ export default function Revisar({ oferta, fechar }: { oferta: Oferta; fechar: ()
               <button onClick={() => gerar(false)} disabled={ocupado}>Refazer pelo modelo</button>
               <button onClick={() => gerar(true)} disabled={ocupado}>✨ Reescrever com IA</button>
             </div>
-            {oferta.imagem_url && (
+            {oferta.imagem_url && destinos.length > 0 && (
               <label className="inline"><input type="checkbox" checked={comImagem} onChange={(e) => setComImagem(e.target.checked)} /> Enviar com a foto do produto</label>
             )}
             <label>Link de afiliado
@@ -99,30 +125,50 @@ export default function Revisar({ oferta, fechar }: { oferta: Oferta; fechar: ()
               </p>
             )}
 
-            <h4>Enviar para</h4>
-            {destinos.length === 0 && <p className="dica">Cadastre um grupo ou canal na aba “Grupos e canais”.</p>}
+            <h4>Envio automático pelo robô</h4>
+            {destinos.length === 0 && <p className="dica">Disponível quando o WhatsApp do robô estiver conectado e houver um grupo ou canal cadastrado em “Grupos e canais”. Por enquanto, use o envio pelo seu WhatsApp, ao lado.</p>}
             {destinos.map((d) => (
               <label key={d.id} className="inline">
                 <input type="checkbox" checked={marcados.includes(d.id)} onChange={() => alternar(d.id)} />
                 {d.nome} <span className="tag">{d.tipo}</span>
               </label>
             ))}
-            <label>Agendar para (opcional)
-              <input type="datetime-local" value={quando} onChange={(e) => setQuando(e.target.value)} />
-            </label>
+            {destinos.length > 0 && (
+              <label>Agendar para (opcional)
+                <input type="datetime-local" value={quando} onChange={(e) => setQuando(e.target.value)} />
+              </label>
+            )}
             {msg && <p className="aviso">{msg}</p>}
-            <div className="acoes">
-              <button className="enviar" onClick={() => enfileirar(false)} disabled={ocupado}>{quando ? "Agendar" : "Colocar na fila"}</button>
-              {!quando && <button onClick={() => enfileirar(true)} disabled={ocupado}>Enviar agora</button>}
-            </div>
+            {destinos.length > 0 && (
+              <div className="acoes">
+                <button className="enviar" onClick={() => enfileirar(false)} disabled={ocupado}>{quando ? "Agendar" : "Colocar na fila"}</button>
+                {!quando && <button onClick={() => enfileirar(true)} disabled={ocupado}>Enviar agora</button>}
+              </div>
+            )}
           </div>
           <div>
             <h4>Como vai aparecer no WhatsApp</h4>
             <div className="whats">
               <div className="balao">
-                {comImagem && oferta.imagem_url && <img src={oferta.imagem_url} alt="" />}
+                {comImagem && destinos.length > 0 && oferta.imagem_url && <img src={oferta.imagem_url} alt="" />}
                 <div dangerouslySetInnerHTML={{ __html: whatsHtml(texto) }} />
               </div>
+            </div>
+
+            <div className="cartao envio-manual">
+              <h4>Enviar pelo seu WhatsApp</h4>
+              <p className="dica">Abre o WhatsApp com o texto e o link prontos. Escolha o grupo e toque em enviar. Para o canal, use “Copiar texto” e cole.</p>
+              <div className="acoes">
+                <button className="enviar" onClick={abrirWhatsApp} disabled={ocupado || !texto.trim()}>Enviar pelo meu WhatsApp</button>
+                <button onClick={copiarTexto} disabled={!texto.trim()}>{copiado ? "Copiado!" : "Copiar texto"}</button>
+              </div>
+              {abriuWhats && (
+                <div className="confirmar-envio">
+                  <span>Já enviou no grupo?</span>
+                  <button className="primario" onClick={marcarEnviada} disabled={ocupado}>Marcar como enviada</button>
+                </div>
+              )}
+              {!linkAf && <p className="dica erro">Atenção: sem link de afiliado, essa venda não gera comissão.</p>}
             </div>
           </div>
         </div>
