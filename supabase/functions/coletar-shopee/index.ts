@@ -2,6 +2,7 @@
 // Secrets: SHOPEE_APP_ID, SHOPEE_SECRET (painel affiliate.shopee.com.br > Open API)
 import { admin, autorizar, cors, json, lerConfig, montarTexto } from "../_shared/comum.ts";
 import { registrar } from "../_shared/ia.ts";
+import { buscasDoDia } from "../_shared/nichos.ts";
 
 const ENDPOINT = "https://open-api.affiliate.shopee.com.br/graphql";
 
@@ -40,13 +41,14 @@ Deno.serve(async (req) => {
   try {
     const body = await req.json().catch(() => ({}));
     const cfg = await lerConfig(db);
-    const palavras: string[] = body.palavras ?? cfg.palavras_busca ?? [];
+    const buscas = await buscasDoDia(db, cfg, body.nicho_id);
+    const palavras = buscas.map((b) => b.palavra);
     const porPalavra = Number(cfg.ofertas_por_palavra ?? 10);
     const descMin = Number(cfg.desconto_minimo ?? 0);
     let gravadas = 0;
 
     const falhas: string[] = [];
-    for (const keyword of palavras) {
+    for (const { nicho, palavra: keyword } of buscas) {
       // sortType 2 = mais vendidos. A Shopee às vezes devolve "System Error" (10000): tenta 2 vezes e segue
       let data: any = null;
       for (let tentativa = 1; tentativa <= 2 && !data; tentativa++) {
@@ -69,7 +71,7 @@ Deno.serve(async (req) => {
             comissao_pct: n.commissionRate != null ? Number(n.commissionRate) * 100 : null,
             vendas: n.sales ?? null, avaliacao: n.ratingStar ? Number(n.ratingStar) : null,
             loja: n.shopName, imagem_url: n.imageUrl, link_produto: n.productLink,
-            link_afiliado: n.offerLink, origem: "api",
+            link_afiliado: n.offerLink, origem: "api", nicho,
           };
           o.texto = montarTexto(cfg.modelo_texto ?? "{titulo}\n{de_por}\n{link}", o);
           return { o, desc };

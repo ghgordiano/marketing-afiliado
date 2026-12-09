@@ -12,6 +12,8 @@ export default function Ofertas() {
   const [ofertas, setOfertas] = useState<Oferta[]>([]);
   const [status, setStatus] = useState<string>("nova");
   const [plat, setPlat] = useState<string>("");
+  const [nicho, setNicho] = useState<string>("");
+  const [nichos, setNichos] = useState<string[]>([]);
   const [descMin, setDescMin] = useState(0);
   const [busca, setBusca] = useState("");
   const [aberta, setAberta] = useState<Oferta | null>(null);
@@ -23,11 +25,16 @@ export default function Ofertas() {
     let q = supabase.from("ofertas").select("*").order("nota_ia", { ascending: false, nullsFirst: false }).order("score", { ascending: false }).limit(200);
     if (status) q = q.eq("status", status);
     if (plat) q = q.eq("plataforma", plat);
+    if (nicho) q = q.eq("nicho", nicho);
     if (descMin > 0) q = q.gte("desconto_pct", descMin);
     if (busca.trim()) q = q.ilike("titulo", `%${busca.trim()}%`);
     const { data, error } = await q;
     if (error) setAviso(error.message); else setOfertas(data as Oferta[]);
-  }, [status, plat, descMin, busca]);
+  }, [status, plat, nicho, descMin, busca]);
+
+  useEffect(() => {
+    supabase.from("nichos").select("nome").order("nome").then(({ data }) => setNichos((data ?? []).map((n) => n.nome)));
+  }, []);
 
   useEffect(() => { carregar(); }, [carregar]);
 
@@ -69,6 +76,10 @@ export default function Ofertas() {
             <button key={s} className={status === s ? "ativa" : ""} aria-pressed={status === s} onClick={() => setStatus(s)}>{rotulo}</button>
           ))}
         </div>
+        <select value={nicho} onChange={(e) => setNicho(e.target.value)} aria-label="Filtrar por nicho">
+          <option value="">Todos os nichos</option>
+          {nichos.map((n) => <option key={n} value={n}>{n}</option>)}
+        </select>
         <select value={plat} onChange={(e) => setPlat(e.target.value)}>
           <option value="">Todas as lojas</option>
           {Object.entries(NOME_PLAT).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
@@ -104,7 +115,10 @@ export default function Ofertas() {
                 </div>
               </div>
               <div className="corpo">
-                <span className={`plat ${o.plataforma}`}>{NOME_PLAT[o.plataforma]}</span>
+                <div className="etiquetas">
+                  <span className={`plat ${o.plataforma}`}>{NOME_PLAT[o.plataforma]}</span>
+                  {o.nicho && <span className="tag">{o.nicho}</span>}
+                </div>
                 <h3 title={o.titulo}>{o.titulo}</h3>
                 {o.nota_ia != null && (
                   <p className="curador" title={o.motivo_ia ?? ""}>

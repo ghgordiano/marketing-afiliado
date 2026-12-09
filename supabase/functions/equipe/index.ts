@@ -10,7 +10,7 @@ type Avaliacao = { id: string; nota: number; motivo: string };
 
 async function curador(db: any, cfg: Record<string, any>) {
   const { data: novas } = await db.from("ofertas")
-    .select("id, plataforma, titulo, preco, preco_original, desconto_pct, comissao_pct, vendas, avaliacao, loja, score, link_afiliado")
+    .select("id, plataforma, titulo, preco, preco_original, desconto_pct, comissao_pct, vendas, avaliacao, loja, score, link_afiliado, nicho")
     .eq("status", "nova").is("nota_ia", null).order("score", { ascending: false }).limit(LOTE_CURADOR);
   if (!novas?.length) return 0;
 
@@ -31,7 +31,7 @@ ${historico ? `Decisões recentes do dono do grupo (aprenda o gosto dele):\n${hi
 O motivo deve ter uma frase curta, em português, citando o fator decisivo.`;
 
     const pedido = "Avalie estas ofertas:\n" + novas.map((o: any) =>
-      `id=${o.id} | ${o.plataforma} | ${o.titulo} | por R$ ${o.preco}${o.preco_original ? ` (de R$ ${o.preco_original}, ${Math.round(o.desconto_pct)}% off)` : ""}` +
+      `id=${o.id} | ${o.plataforma}${o.nicho ? ` | nicho ${o.nicho}` : ""} | ${o.titulo} | por R$ ${o.preco}${o.preco_original ? ` (de R$ ${o.preco_original}, ${Math.round(o.desconto_pct)}% off)` : ""}` +
       `${o.comissao_pct != null ? ` | comissão ${o.comissao_pct}%` : ""}${o.vendas != null ? ` | ${o.vendas} vendas` : ""}${o.avaliacao ? ` | nota ${o.avaliacao}` : ""}`).join("\n");
 
     const r = await perguntarJSON<{ avaliacoes: Avaliacao[] }>(sistema, pedido, {

@@ -70,7 +70,7 @@ export default function Config() {
 
           <h3>Coleta automática diária (Shopee e Mercado Livre)</h3>
           <p className="dica">O robô busca todo dia às 07h e coloca as melhores na aba Ofertas, para o senhor escolher.</p>
-          <label>Palavras-chave (uma por linha)<textarea rows={6} value={palavras} onChange={(e) => setPalavras(e.target.value)} /></label>
+          <p className="dica">As palavras-chave agora ficam na aba <b>Nichos</b>, separadas por assunto.</p>
           <label>Ofertas por palavra-chave, por loja<input type="number" min={1} max={30} value={c.ofertas_por_palavra} onChange={(e) => setC({ ...c, ofertas_por_palavra: Number(e.target.value) })} /></label>
           <label>Desconto mínimo para entrar na lista (%)<input type="number" min={0} max={95} value={c.desconto_minimo} onChange={(e) => setC({ ...c, desconto_minimo: Number(e.target.value) })} /></label>
 

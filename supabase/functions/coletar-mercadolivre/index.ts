@@ -4,6 +4,7 @@
 import { admin, autorizar, cors, json, lerConfig, montarTexto } from "../_shared/comum.ts";
 import { registrar } from "../_shared/ia.ts";
 import { tokenML } from "../_shared/ml.ts";
+import { buscasDoDia } from "../_shared/nichos.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -11,8 +12,10 @@ Deno.serve(async (req) => {
   if (!(await autorizar(req, db))) return json({ erro: "não autorizado" }, 401);
 
   try {
+    const body = await req.json().catch(() => ({}));
     const cfg = await lerConfig(db);
-    const palavras: string[] = cfg.palavras_busca ?? [];
+    const buscas = await buscasDoDia(db, cfg, body.nicho_id);
+    const palavras = buscas.map((b) => b.palavra);
     const descMin = Number(cfg.desconto_minimo ?? 0);
     const porPalavra = Number(cfg.ofertas_por_palavra ?? 10);
     const token = await tokenML(db);
@@ -20,7 +23,7 @@ Deno.serve(async (req) => {
     if (token) headers.Authorization = `Bearer ${token}`;
     let gravadas = 0;
 
-    for (const q of palavras) {
+    for (const { nicho, palavra: q } of buscas) {
       const url = `https://api.mercadolibre.com/sites/MLB/search?q=${encodeURIComponent(q)}&limit=50`;
       const r = await fetch(url, { headers });
       if (!r.ok) {
@@ -38,7 +41,7 @@ Deno.serve(async (req) => {
             preco: it.price, preco_original: it.original_price,
             loja: it.seller?.nickname ?? null,
             imagem_url: (it.thumbnail ?? "").replace(/-I\.(jpg|webp)$/, "-O.$1").replace(/^http:/, "https:"),
-            link_produto: it.permalink, link_afiliado: null, origem: "api",
+            link_produto: it.permalink, link_afiliado: null, origem: "api", nicho,
           };
           o.texto = montarTexto(cfg.modelo_texto ?? "{titulo}\n{de_por}\n{link}", o);
           return { o, desc: (1 - it.price / it.original_price) * 100 };

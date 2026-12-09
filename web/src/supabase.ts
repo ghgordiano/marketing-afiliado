@@ -12,7 +12,7 @@ export type Oferta = {
   comissao_pct: number | null; vendas: number | null; avaliacao: number | null; loja: string | null;
   imagem_url: string | null; link_produto: string | null; link_afiliado: string | null; cupom: string | null;
   texto: string | null; score: number; status: "nova" | "aprovada" | "enviada" | "descartada";
-  origem: string; criado_em: string; nota_ia: number | null; motivo_ia: string | null;
+  origem: string; criado_em: string; nota_ia: number | null; motivo_ia: string | null; nicho: string | null;
 };
 export type Destino = { id: string; nome: string; tipo: "grupo" | "canal"; jid: string; ativo: boolean };
 export type Disparo = {
