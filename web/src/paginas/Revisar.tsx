@@ -73,7 +73,12 @@ export default function Revisar({ oferta, fechar }: { oferta: Oferta; fechar: ()
   /** Envio manual: abre o WhatsApp do próprio usuário com o texto pronto (sem API, sem risco ao número) */
   async function abrirWhatsApp() {
     await supabase.from("ofertas").update({ texto, link_afiliado: linkAf || null }).eq("id", oferta.id);
-    window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, "_blank", "noopener");
+    // Deixa o texto também na área de transferência: se algum emoji chegar quebrado, basta apagar e colar
+    await navigator.clipboard.writeText(texto).catch(() => {});
+    const t = encodeURIComponent(texto);
+    // O wa.me passa por redirecionamentos que quebram emojis; vai direto ao app (celular) ou ao WhatsApp Web (computador)
+    const celular = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    window.open(celular ? `whatsapp://send?text=${t}` : `https://web.whatsapp.com/send?text=${t}`, "_blank", "noopener");
     setAbriuWhats(true);
   }
 
@@ -164,6 +169,7 @@ export default function Revisar({ oferta, fechar }: { oferta: Oferta; fechar: ()
               </div>
               {abriuWhats && (
                 <div className="confirmar-envio">
+                  <span className="dica">O texto também foi copiado. Se algum emoji aparecer como �, apague a mensagem e cole com Ctrl + V.</span>
                   <span>Já enviou no grupo?</span>
                   <button className="primario" onClick={marcarEnviada} disabled={ocupado}>Marcar como enviada</button>
                 </div>
