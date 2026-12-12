@@ -105,7 +105,15 @@ export default function Revisar({ oferta, fechar }: { oferta: Oferta; fechar: ()
     <div className="modal" onClick={fechar}>
       <div className="janela larga" onClick={(e) => e.stopPropagation()}>
         <div className="barra">
-          <h2>Revisar oferta · {NOME_PLAT[oferta.plataforma]}</h2>
+          <div>
+            <h2>Revisar oferta · {NOME_PLAT[oferta.plataforma]}</h2>
+            {oferta.nota_ia != null && (
+              <p className="curador" style={{ marginTop: ".5rem" }}>
+                <span className={`nota-ia ${oferta.nota_ia >= 80 ? "alta" : oferta.nota_ia >= 50 ? "media" : "baixa"}`}>{oferta.nota_ia}</span>
+                <span>Seedorf: {oferta.motivo_ia}</span>
+              </p>
+            )}
+          </div>
           <button className="link" onClick={fechar}>Fechar ✕</button>
         </div>
         <div className="colunas">

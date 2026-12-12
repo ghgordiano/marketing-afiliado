@@ -3,7 +3,7 @@
 import { admin, autorizar, cors, json, lerConfig } from "../_shared/comum.ts";
 import { perguntarJSON, perguntarTexto, registrar, REGRAS_REDATOR, temIA } from "../_shared/ia.ts";
 
-const LOTE_CURADOR = 25;
+const LOTE_CURADOR = 100;
 const LOTE_REDATOR = 10;
 
 type Avaliacao = { id: string; nota: number; motivo: string };

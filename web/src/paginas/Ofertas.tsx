@@ -120,11 +120,13 @@ export default function Ofertas() {
                   {o.nicho && <span className="tag">{o.nicho}</span>}
                 </div>
                 <h3 title={o.titulo}>{o.titulo}</h3>
-                {o.nota_ia != null && (
+                {o.nota_ia != null ? (
                   <p className="curador" title={o.motivo_ia ?? ""}>
                     <span className={`nota-ia ${o.nota_ia >= 80 ? "alta" : o.nota_ia >= 50 ? "media" : "baixa"}`}>{o.nota_ia}</span>
                     {o.motivo_ia}
                   </p>
+                ) : o.status === "nova" && (
+                  <p className="curador aguardando">Aguardando a avaliação do Seedorf (ele avalia de hora em hora)</p>
                 )}
                 <div className="meta">
                   <span className="nota" title="Pontuação: soma de desconto, comissão, vendas e avaliação">Pontuação {Number(o.score).toFixed(0)}</span>
