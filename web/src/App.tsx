@@ -9,11 +9,13 @@ import Destinos from "./paginas/Destinos";
 import Config from "./paginas/Config";
 import Equipe from "./paginas/Equipe";
 import Nichos from "./paginas/Nichos";
+import Vendas from "./paginas/Vendas";
 import Login from "./paginas/Login";
 import TrocarSenha from "./paginas/TrocarSenha";
 
 const ICONES: Record<string, string> = {
   ofertas: "M4 7h9l7 7-6 6-7-7V7zM8 10.5a1 1 0 1 0 0-.01",
+  vendas: "M4 19V10M10 19V5M16 19v-7M21 19H3",
   nichos: "M4 5h7v7H4zM13 5h7v7h-7zM4 14h7v6H4zM13 14h7v6h-7z",
   equipe: "M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 19c0-3 2.7-5 6-5s6 2 6 5M16 5.5a3 3 0 0 1 0 5.5M18 14c2 .6 3 2.3 3 5",
   fila: "M5 7h14M5 12h14M5 17h9",
@@ -22,7 +24,7 @@ const ICONES: Record<string, string> = {
 };
 
 const ABAS = [
-  ["ofertas", "Ofertas"], ["nichos", "Nichos"], ["equipe", "Equipe"], ["fila", "Fila de disparo"], ["destinos", "Grupos e canais"], ["config", "Configurações"],
+  ["ofertas", "Ofertas"], ["nichos", "Nichos"], ["vendas", "Vendas"], ["equipe", "Equipe"], ["fila", "Fila de disparo"], ["destinos", "Grupos e canais"], ["config", "Configurações"],
 ] as const;
 type Aba = (typeof ABAS)[number][0];
 
@@ -72,6 +74,7 @@ export default function App() {
         <Status irPara={setAba} />
         {aba === "ofertas" && <Ofertas />}
         {aba === "nichos" && <Nichos />}
+        {aba === "vendas" && <Vendas />}
         {aba === "equipe" && <Equipe />}
         {aba === "fila" && <Fila />}
         {aba === "destinos" && <Destinos />}
