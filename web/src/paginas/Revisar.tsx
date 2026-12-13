@@ -12,6 +12,10 @@ export default function Revisar({ oferta, fechar }: { oferta: Oferta; fechar: ()
   const [ocupado, setOcupado] = useState(false);
   const [abriuWhats, setAbriuWhats] = useState(false);
   const [copiado, setCopiado] = useState(false);
+  const [igImagem, setIgImagem] = useState(oferta.ig_imagem_url ?? "");
+  const [igLegenda, setIgLegenda] = useState(oferta.ig_legenda ?? "");
+  const [igStatus, setIgStatus] = useState(oferta.ig_status ?? null);
+  const [igMsg, setIgMsg] = useState("");
 
   useEffect(() => {
     supabase.from("destinos").select("*").eq("ativo", true).order("nome").then(({ data }) => {
@@ -99,6 +103,24 @@ export default function Revisar({ oferta, fechar }: { oferta: Oferta; fechar: ()
     fechar();
   }
 
+  /** Carlitos Tevez: gera a arte e a legenda do post (não publica nada) */
+  async function previaInstagram() {
+    setIgMsg("Carlitos Tevez está montando a arte…");
+    try {
+      const r = await chamarFuncao("instagram", { acao: "previa", oferta_id: oferta.id });
+      if (!r.ok) throw new Error(r.erro);
+      setIgImagem(r.imagem_url); setIgLegenda(r.legenda); setIgMsg("");
+    } catch (e) { setIgMsg((e as Error).message); }
+  }
+
+  async function filaInstagram(entrar: boolean) {
+    const novo = entrar ? "fila" : null;
+    const { error } = await supabase.from("ofertas").update({ ig_status: novo, ig_legenda: igLegenda || null }).eq("id", oferta.id);
+    if (error) return setIgMsg(error.message);
+    setIgStatus(novo);
+    setIgMsg(entrar ? "Na fila do Instagram. O Carlitos publica quando a publicação estiver ligada." : "Retirada da fila do Instagram.");
+  }
+
   const alternar = (id: string) => setMarcados((m) => m.includes(id) ? m.filter((x) => x !== id) : [...m, id]);
 
   return (
@@ -183,6 +205,26 @@ export default function Revisar({ oferta, fechar }: { oferta: Oferta; fechar: ()
                 </div>
               )}
               {!linkAf && <p className="dica erro">Atenção: sem link de afiliado, essa venda não gera comissão.</p>}
+            </div>
+
+            <div className="cartao envio-manual">
+              <h4>Instagram · Carlitos Tevez</h4>
+              {!igImagem && <p className="dica">Gera a arte do post (foto, preço e selo de desconto) e a legenda. Nada é publicado.</p>}
+              {igImagem && <img className="ig-previa" src={igImagem} alt="Prévia do post no Instagram" />}
+              {igImagem && (
+                <label>Legenda
+                  <textarea rows={7} value={igLegenda} onChange={(e) => setIgLegenda(e.target.value)} />
+                </label>
+              )}
+              {igMsg && <p className="aviso">{igMsg}</p>}
+              <div className="acoes">
+                <button onClick={previaInstagram} disabled={!oferta.imagem_url}>{igImagem ? "Refazer arte" : "Gerar prévia do post"}</button>
+                {igImagem && igStatus !== "publicado" && (igStatus === "fila"
+                  ? <button onClick={() => filaInstagram(false)}>Tirar da fila do Instagram</button>
+                  : <button className="primario" onClick={() => filaInstagram(true)}>Colocar na fila do Instagram</button>)}
+              </div>
+              {igStatus === "publicado" && <p className="dica">Já publicada no Instagram.</p>}
+              {igStatus === "erro" && oferta.ig_erro && <p className="dica erro">Última tentativa falhou: {oferta.ig_erro}</p>}
             </div>
           </div>
         </div>

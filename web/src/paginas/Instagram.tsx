@@ -13,10 +13,17 @@ export default function Instagram() {
   const [dias, setDias] = useState<Dia[]>([]);
   const [aviso, setAviso] = useState("");
   const [atualizando, setAtualizando] = useState(false);
+  const [fila, setFila] = useState<{ id: string; titulo: string; ig_imagem_url: string | null; ig_status: string; ig_erro: string | null }[]>([]);
+  const [ligado, setLigado] = useState(false);
 
   const carregar = useCallback(async () => {
     const { data } = await supabase.from("instagram_diario").select("*").order("dia", { ascending: false }).limit(30);
     setDias((data ?? []) as Dia[]);
+    const f = await supabase.from("ofertas").select("id, titulo, ig_imagem_url, ig_status, ig_erro")
+      .in("ig_status", ["fila", "erro"]).order("nota_ia", { ascending: false, nullsFirst: false }).limit(30);
+    setFila((f.data ?? []) as typeof fila);
+    const c = await supabase.from("config").select("valor").eq("chave", "instagram_ligado").maybeSingle();
+    setLigado(c.data?.valor === true);
   }, []);
   useEffect(() => { carregar(); }, [carregar]);
 
@@ -52,6 +59,27 @@ export default function Instagram() {
         <div className="kpi"><span className="kpi-num">{n(hoje?.visitas_perfil)}</span><span className="kpi-rot">visitas ao perfil hoje</span></div>
         <div className="kpi"><span className="kpi-num">{n(hoje?.cliques_link)}</span><span className="kpi-rot">cliques no link da bio hoje</span></div>
       </div>
+
+      <h2 className="secao">Publicação automática</h2>
+      <div className="cartao">
+        <p><strong>{ligado ? "🟢 Ligada" : "⚪ Desligada"}</strong>{" · "}
+          {ligado ? "Carlitos Tevez publica as ofertas da fila (maior nota primeiro), até 5 por dia."
+            : "Nada é publicado. Ela será ligada no lançamento, junto com o canal novo do WhatsApp."}</p>
+        <p className="dica">Para colocar uma oferta na fila: abra a oferta em “Ofertas” → “Gerar prévia do post” → “Colocar na fila do Instagram”.</p>
+      </div>
+      {fila.length > 0 && (
+        <>
+          <h2 className="secao">Fila do Instagram ({fila.length})</h2>
+          <div className="ig-fila">
+            {fila.map((o) => (
+              <figure key={o.id}>
+                {o.ig_imagem_url && <img src={o.ig_imagem_url} alt="" loading="lazy" />}
+                <figcaption>{o.ig_status === "erro" ? `⚠️ ${o.ig_erro ?? "erro"}` : o.titulo.slice(0, 60)}</figcaption>
+              </figure>
+            ))}
+          </div>
+        </>
+      )}
 
       {dias.length === 0 ? (
         <p className="vazio">Ainda sem dados. Clique em “Atualizar agora”.</p>

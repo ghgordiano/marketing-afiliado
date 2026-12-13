@@ -13,6 +13,10 @@ export type Oferta = {
   imagem_url: string | null; link_produto: string | null; link_afiliado: string | null; cupom: string | null;
   texto: string | null; score: number; status: "nova" | "aprovada" | "enviada" | "descartada";
   origem: string; criado_em: string; nota_ia: number | null; motivo_ia: string | null; nicho: string | null;
+  ig_status?: "fila" | "publicado" | "erro" | null;
+  ig_imagem_url?: string | null;
+  ig_legenda?: string | null;
+  ig_erro?: string | null;
 };
 export type Destino = { id: string; nome: string; tipo: "grupo" | "canal"; jid: string; ativo: boolean };
 export type Disparo = {
