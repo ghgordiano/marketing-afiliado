@@ -4,17 +4,21 @@
 import { admin, autorizar, cors, json } from "../_shared/comum.ts";
 import { registrar } from "../_shared/ia.ts";
 
-const API = "https://graph.instagram.com";
+// Token do login com Instagram (começa com "IG") usa graph.instagram.com e /me.
+// Token de usuário do sistema do login unificado (começa com "EAA") usa graph.facebook.com e o ID da conta.
+const IG_USER_ID = Deno.env.get("INSTAGRAM_USER_ID") ?? "17841412722994500"; // @top.ofertas2k
+const ehTokenIG = (t: string) => t.startsWith("IG");
+const base = (t: string) => (ehTokenIG(t) ? "https://graph.instagram.com" : "https://graph.facebook.com/v23.0");
 
 async function token(db: any): Promise<string> {
   const { data } = await db.from("segredos").select("valor").eq("chave", "ig_token").maybeSingle();
-  const t = data?.valor ?? Deno.env.get("INSTAGRAM_TOKEN");
+  const t = (data?.valor ?? Deno.env.get("INSTAGRAM_TOKEN") ?? "").trim().replace(/^["']|["']$/g, "");
   if (!t) throw new Error("Falta o secret INSTAGRAM_TOKEN no Supabase");
   return t;
 }
 
 async function ig(path: string, t: string, params: Record<string, string> = {}) {
-  const u = new URL(`${API}/${path}`);
+  const u = new URL(`${base(t)}/${path}`);
   for (const [k, v] of Object.entries(params)) u.searchParams.set(k, v);
   u.searchParams.set("access_token", t);
   const r = await fetch(u);
@@ -25,6 +29,7 @@ async function ig(path: string, t: string, params: Record<string, string> = {}) 
 
 /** Tokens de longa duração valem 60 dias: renova e guarda o novo no banco */
 async function renovar(db: any, t: string) {
+  if (!ehTokenIG(t)) return; // token de usuário do sistema não expira
   try {
     const j = await ig("refresh_access_token", t, { grant_type: "ig_refresh_token" });
     if (j.access_token) await db.from("segredos").upsert({ chave: "ig_token", valor: j.access_token });
@@ -32,7 +37,9 @@ async function renovar(db: any, t: string) {
 }
 
 async function perfil(t: string) {
-  return await ig("me", t, { fields: "user_id,username,name,account_type,followers_count,follows_count,media_count" });
+  if (ehTokenIG(t)) return await ig("me", t, { fields: "user_id,username,name,account_type,followers_count,follows_count,media_count" });
+  const p = await ig(IG_USER_ID, t, { fields: "id,username,name,followers_count,follows_count,media_count" });
+  return { ...p, user_id: p.id };
 }
 
 /** Soma de um dia (ontem→hoje) das métricas de conta; cada uma isolada para uma falha não derrubar as outras */
