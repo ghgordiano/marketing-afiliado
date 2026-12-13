@@ -11,6 +11,7 @@ export const APELIDOS: Record<string, string> = {
   Redator: "Doutor Sócrates",
   Revisor: "Tite",
   Publicador: "Memphis Depay",
+  "Social media": "Carlitos Tevez",
   Gerente: "Gabriel Henrique",
 };
 const apelido = (cargo: string) => APELIDOS[cargo] ?? cargo;
@@ -28,6 +29,7 @@ const AGENTES = [
   { nome: "Revisor", funcao: "Barra produto repetido antes do envio", quando: "A cada envio" },
   { nome: "Publicador", funcao: "Envia ao WhatsApp respeitando os limites", quando: "A cada minuto" },
   { nome: "Piloto automático", funcao: "Aprova sozinho as ofertas com nota alta", quando: "Só quando ligado" },
+  { nome: "Social media", funcao: "Cuida do Instagram @top.ofertas2k e das métricas", quando: "Todo dia às 23h50" },
   { nome: "Gerente", funcao: "O senhor. Recebe o relatório que fecha o dia", quando: "Todo dia às 21h30" },
 ];
 

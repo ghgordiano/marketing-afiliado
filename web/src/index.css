@@ -279,3 +279,10 @@ tr.cancelada td { opacity: .5; text-decoration: line-through; }
 .ranking li span { display: inline-block; max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; color: var(--texto-2); }
 .ranking li strong { float: right; color: var(--envio); }
 .curador.aguardando { font-style: italic; color: var(--texto-3); }
+
+/* Instagram */
+.arroba { font-family: "Archivo", sans-serif; font-size: 1rem; font-weight: 500; color: var(--sistema); margin-left: .5rem; text-decoration: none; vertical-align: middle; }
+.grafico-barras { display: flex; align-items: flex-end; gap: 6px; height: 160px; background: var(--painel); border: 1px solid var(--linha); border-radius: 12px; padding: 1rem 1rem 1.6rem; overflow-x: auto; }
+.barra-dia { flex: 1; min-width: 22px; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; position: relative; }
+.barra-dia span { width: 100%; min-height: 2px; background: var(--sistema); border-radius: 4px 4px 0 0; }
+.barra-dia small { position: absolute; bottom: -1.3rem; font-size: .65rem; color: var(--texto-3); }
