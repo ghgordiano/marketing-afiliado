@@ -39,9 +39,9 @@ export default function Ofertas() {
   useEffect(() => { carregar(); }, [carregar]);
 
   async function coletar() {
-    setColetando(true); setAviso("Buscando ofertas na Shopee, no Mercado Livre e na Awin (Nike)…");
+    setColetando(true); setAviso("Buscando ofertas na Shopee, no Mercado Livre e na Nike…");
     const partes: string[] = [];
-    for (const [fn, nome] of [["coletar-shopee", "Shopee"], ["coletar-mercadolivre", "Mercado Livre"], ["coletar-awin", "Awin"]]) {
+    for (const [fn, nome] of [["coletar-shopee", "Shopee"], ["coletar-mercadolivre", "Mercado Livre"], ["coletar-awin", "Nike"]]) {
       try {
         const r = await chamarFuncao(fn, {});
         partes.push(r.ok ? `${nome}: ${r.novas ?? r.gravadas ?? 0} nova(s)` : `${nome}: ${r.erro}`);
@@ -116,7 +116,7 @@ export default function Ofertas() {
               </div>
               <div className="corpo">
                 <div className="etiquetas">
-                  <span className={`plat ${o.plataforma}`}>{o.plataforma === "awin" ? (o.loja ?? "Awin").replace(/ BR$/, "") : NOME_PLAT[o.plataforma]}</span>
+                  <span className={`plat ${o.plataforma}`}>{o.plataforma === "awin" ? (o.loja ?? "Nike").replace(/ BR$/, "") : NOME_PLAT[o.plataforma]}</span>
                   {o.nicho && <span className="tag">{o.nicho}</span>}
                 </div>
                 <h3 title={o.titulo}>{o.titulo}</h3>

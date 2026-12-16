@@ -38,7 +38,7 @@ export async function chamarFuncao(nome: string, body: Record<string, unknown>) 
 export const brl = (v: number | null) =>
   v == null ? "—" : Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
-export const NOME_PLAT: Record<Plataforma, string> = { shopee: "Shopee", mercadolivre: "Mercado Livre", amazon: "Amazon", awin: "Awin" };
+export const NOME_PLAT: Record<Plataforma, string> = { shopee: "Shopee", mercadolivre: "Mercado Livre", amazon: "Amazon", awin: "Nike" };
 
 export function detectarPlataforma(url: string): Plataforma | null {
   if (/shopee\.com|shp\.ee|s\.shopee/i.test(url)) return "shopee";
