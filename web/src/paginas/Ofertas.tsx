@@ -39,12 +39,12 @@ export default function Ofertas() {
   useEffect(() => { carregar(); }, [carregar]);
 
   async function coletar() {
-    setColetando(true); setAviso("Buscando ofertas na Shopee e no Mercado Livre…");
+    setColetando(true); setAviso("Buscando ofertas na Shopee, no Mercado Livre e na Awin (Nike)…");
     const partes: string[] = [];
-    for (const [fn, nome] of [["coletar-shopee", "Shopee"], ["coletar-mercadolivre", "Mercado Livre"]]) {
+    for (const [fn, nome] of [["coletar-shopee", "Shopee"], ["coletar-mercadolivre", "Mercado Livre"], ["coletar-awin", "Awin"]]) {
       try {
         const r = await chamarFuncao(fn, {});
-        partes.push(r.ok ? `${nome}: ${r.novas} nova(s)` : `${nome}: ${r.erro}`);
+        partes.push(r.ok ? `${nome}: ${r.novas ?? r.gravadas ?? 0} nova(s)` : `${nome}: ${r.erro}`);
       } catch (e) { partes.push(`${nome}: ${(e as Error).message}`); }
     }
     setAviso(partes.join(" · "));
