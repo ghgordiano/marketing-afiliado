@@ -116,7 +116,7 @@ export default function Ofertas() {
               </div>
               <div className="corpo">
                 <div className="etiquetas">
-                  <span className={`plat ${o.plataforma}`}>{NOME_PLAT[o.plataforma]}</span>
+                  <span className={`plat ${o.plataforma}`}>{o.plataforma === "awin" ? (o.loja ?? "Awin").replace(/ BR$/, "") : NOME_PLAT[o.plataforma]}</span>
                   {o.nicho && <span className="tag">{o.nicho}</span>}
                 </div>
                 <h3 title={o.titulo}>{o.titulo}</h3>

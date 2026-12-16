@@ -5,7 +5,7 @@ export const supabase = createClient(
   import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string,
 );
 
-export type Plataforma = "shopee" | "mercadolivre" | "amazon";
+export type Plataforma = "shopee" | "mercadolivre" | "amazon" | "awin";
 export type Oferta = {
   id: string; plataforma: Plataforma; id_externo: string | null;
   titulo: string; preco: number | null; preco_original: number | null; desconto_pct: number;
@@ -38,7 +38,7 @@ export async function chamarFuncao(nome: string, body: Record<string, unknown>) 
 export const brl = (v: number | null) =>
   v == null ? "—" : Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
-export const NOME_PLAT: Record<Plataforma, string> = { shopee: "Shopee", mercadolivre: "Mercado Livre", amazon: "Amazon" };
+export const NOME_PLAT: Record<Plataforma, string> = { shopee: "Shopee", mercadolivre: "Mercado Livre", amazon: "Amazon", awin: "Awin" };
 
 export function detectarPlataforma(url: string): Plataforma | null {
   if (/shopee\.com|shp\.ee|s\.shopee/i.test(url)) return "shopee";

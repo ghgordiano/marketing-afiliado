@@ -157,6 +157,7 @@ p.vazio { padding: 3rem 0; }
 .plat.shopee { background: rgba(238, 77, 45, .16); color: #FF8A6E; }
 .plat.mercadolivre { background: rgba(255, 230, 0, .14); color: #FFE85C; }
 .plat.amazon { background: rgba(255, 153, 0, .15); color: #FFB547; }
+.plat.awin { background: rgba(255, 255, 255, .10); color: #F2F4F8; }
 .tag { font-size: .74rem; background: var(--painel-3); border-radius: 4px; padding: .06rem .42rem; color: var(--texto-2); font-weight: 600; }
 .st { font-size: .8rem; font-weight: 700; }
 .st.enviado { color: var(--envio); } .st.erro { color: var(--oferta); } .st.pendente { color: var(--etiqueta); } .st.cancelado { color: var(--texto-3); }
