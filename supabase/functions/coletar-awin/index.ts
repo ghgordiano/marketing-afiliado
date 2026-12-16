@@ -113,7 +113,6 @@ Deno.serve(async (req) => {
           preco, preco_original: original && preco && original > preco ? original : null,
           loja: f["Advertiser Name"], imagem_url: pegar(p, "merchant_image_url", "aw_image_url", "large_image", "image_link") || null,
           link_produto: pegar(p, "merchant_deep_link", "link") || null, link_afiliado: pegar(p, "aw_deep_link") || null,
-          nicho: nichoDe(pegar(p, "product_name", "title")) ?? f["Advertiser Name"].replace(/ BR$/, ""), // ex.: "Corinthians" ou "Nike"
           estoque: pegar(p, "in_stock", "availability"),
         };
       }).filter((o) => o.titulo && o.preco && o.link_afiliado && !/^(0|no|out of stock|false)$/i.test(o.estoque))
@@ -134,7 +133,9 @@ Deno.serve(async (req) => {
 
       for (const c of candidatos) {
         const { estoque: _e, desc: _d, ...o } = c;
-        const linha = { ...o, origem: "api", texto: montarTexto(String(cfg.modelo_texto ?? "{titulo}\n{de_por}\n{link}"), { ...o, link_afiliado: o.link_afiliado }) };
+        // nicho só para as escolhidas (calcular para o catálogo inteiro estoura o limite do servidor)
+        const nicho = nichoDe(o.titulo) ?? f["Advertiser Name"].replace(/ BR$/, ""); // ex.: "Corinthians" ou "Nike"
+        const linha = { ...o, nicho, origem: "api", texto: montarTexto(String(cfg.modelo_texto ?? "{titulo}\n{de_por}\n{link}"), { ...o, link_afiliado: o.link_afiliado }) };
         const { error } = await db.from("ofertas").upsert(linha, { onConflict: "plataforma,id_externo", ignoreDuplicates: true });
         if (!error) gravadas++; else console.error("upsert", error.message);
       }
