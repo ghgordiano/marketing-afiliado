@@ -78,7 +78,7 @@ Deno.serve(async (req) => {
 
     // um feed por anunciante (alguns, como a Nike, têm 3 cópias): fica o atualizado mais recentemente
     const porAnunc = new Map<string, Record<string, string>>();
-    for (const f of lista.filter((f) => /active|joined/i.test(f["Membership Status"] ?? "") && f["URL"] && /portug/i.test(f["Language"] ?? ""))) {
+    for (const f of lista.filter((f) => /^(active|joined)$/i.test((f["Membership Status"] ?? "").trim()) && f["URL"] && /portug/i.test(f["Language"] ?? ""))) {
       const atual = porAnunc.get(f["Advertiser ID"]);
       if (!atual || (f["Last Imported"] ?? "") > (atual["Last Imported"] ?? "")) porAnunc.set(f["Advertiser ID"], f);
     }
