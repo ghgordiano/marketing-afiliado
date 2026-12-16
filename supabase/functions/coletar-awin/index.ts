@@ -82,8 +82,10 @@ Deno.serve(async (req) => {
       const atual = porAnunc.get(f["Advertiser ID"]);
       if (!atual || (f["Last Imported"] ?? "") > (atual["Last Imported"] ?? "")) porAnunc.set(f["Advertiser ID"], f);
     }
-    // fora: conteúdo adulto (não combina com o canal)
-    const ativos = [...porAnunc.values()].filter((f) => !/sex|adult|erot|sensual/i.test(`${f["Advertiser Name"]} ${f["Vertical"] ?? ""}`));
+    // só as lojas que o usuário aprovou (config.awin_anunciantes): a lista da Awin marca como "active" lojas em que ele não entrou
+    const { data: cfgLojas } = await db.from("config").select("valor").eq("chave", "awin_anunciantes").maybeSingle();
+    const permitidas: string[] = Array.isArray(cfgLojas?.valor) ? cfgLojas!.valor : ["Nike BR"];
+    const ativos = [...porAnunc.values()].filter((f) => permitidas.some((n) => n.toLowerCase() === (f["Advertiser Name"] ?? "").toLowerCase()));
     if (acao === "amostra") {
       const f = lista.find((x) => body.feed_id && x["Feed ID"] === String(body.feed_id)) ?? ativos[0];
       if (!f) return json({ ok: false, erro: "Nenhum feed ativo", feeds: resumo });
