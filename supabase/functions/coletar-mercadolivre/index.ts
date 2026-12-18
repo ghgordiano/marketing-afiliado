@@ -13,6 +13,22 @@ Deno.serve(async (req) => {
 
   try {
     const body = await req.json().catch(() => ({}));
+    if (body.acao === "diagnostico") {
+      // testa quais rotas da API o ML libera para a conta conectada (só status e um trecho da resposta)
+      const tk = await tokenML(db);
+      const h: Record<string, string> = { Accept: "application/json", ...(tk ? { Authorization: `Bearer ${tk}` } : {}) };
+      const rotas: string[] = Array.isArray(body.rotas) ? body.rotas.filter((r: string) => r.startsWith("/") && !r.startsWith("/users")) : [
+        "/users/me", "/sites/MLB/search?q=tenis&limit=2", "/products/search?status=active&site_id=MLB&q=tenis&limit=2",
+        "/highlights/MLB/category/MLB1276", "/sites/MLB/categories", "/trends/MLB",
+      ];
+      const out: Record<string, unknown> = { conectado: !!tk };
+      for (const r of rotas) {
+        const resp = await fetch(`https://api.mercadolibre.com${r}`, { headers: h });
+        const t = await resp.text();
+        out[r] = r === "/users/me" ? { status: resp.status } : { status: resp.status, trecho: t.slice(0, Math.min(Number(body.tam ?? 220), 4000)) }; // dados pessoais ficam de fora
+      }
+      return json(out);
+    }
     const cfg = await lerConfig(db);
     const buscas = await buscasDoDia(db, cfg, body.nicho_id);
     const palavras = buscas.map((b) => b.palavra);
