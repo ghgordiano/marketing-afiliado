@@ -5,6 +5,7 @@ const RETORNO_ML: Record<string, string> = {
   ok: "✅ Conta do Mercado Livre conectada! A coleta diária já pode buscar ofertas lá.",
   erro: "Não foi possível concluir a conexão com o Mercado Livre. Confira o Client ID, a Secret Key e a URI de redirecionamento.",
   invalido: "A conexão com o Mercado Livre expirou ou veio incompleta. Tente de novo.",
+  sem_renovacao: "⚠️ Conectou, mas o Mercado Livre não liberou a renovação automática. No DevCenter, em Editar → Permissões, marque \"offline_access\" (acesso sem estar logado) e conecte de novo.",
 };
 
 type Cfg = {
@@ -21,9 +22,10 @@ export default function Config() {
   const [c, setC] = useState<Cfg | null>(null);
   const [palavras, setPalavras] = useState("");
   const [msg, setMsg] = useState(() => {
-    const r = new URLSearchParams(location.search).get("ml");
+    const q = new URLSearchParams(location.search);
+    const r = q.get("ml"), motivo = q.get("motivo");
     if (r) history.replaceState(null, "", location.pathname);
-    return r ? RETORNO_ML[r] ?? "" : "";
+    return r ? (RETORNO_ML[r] ?? "") + (motivo ? ` Motivo: ${motivo}` : "") : "";
   });
 
   async function conectarML() {

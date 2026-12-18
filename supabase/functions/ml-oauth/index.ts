@@ -27,8 +27,15 @@ Deno.serve(async (req) => {
   let resultado = "ok";
   if (!code || !state || state !== s?.valor) resultado = "invalido";
   else {
-    try { await tokenML(db, code); await db.from("segredos").delete().eq("chave", "ml_state"); }
-    catch (e) { console.error(e); resultado = "erro"; }
+    try {
+      const tok = await tokenML(db, code);
+      await db.from("segredos").delete().eq("chave", "ml_state");
+      const { data: rf } = await db.from("segredos").select("chave").eq("chave", "ml_refresh").maybeSingle();
+      resultado = !tok ? "erro" : rf ? "ok" : "sem_renovacao";
+    } catch (e) {
+      console.error(e);
+      resultado = "erro&motivo=" + encodeURIComponent(String((e as Error)?.message ?? e).slice(0, 160));
+    }
   }
   return Response.redirect(`${PAINEL}?ml=${resultado}`, 302);
 });
