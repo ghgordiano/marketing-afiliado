@@ -6,6 +6,41 @@ import { registrar } from "../_shared/ia.ts";
 import { tokenML } from "../_shared/ml.ts";
 import { buscasDoDia } from "../_shared/nichos.ts";
 
+/** Mais vendidos por categoria (destaques do ML) com nome e foto do catálogo. A API não devolve preço para terceiros. */
+async function maisVendidos(db: any) {
+  const tk = await tokenML(db);
+  if (!tk) throw new Error("Conecte a conta do Mercado Livre em Configurações");
+  const h = { Accept: "application/json", Authorization: `Bearer ${tk}` };
+  const cfg = await lerConfig(db);
+  const cats: { id: string; nome: string }[] = cfg.ml_categorias ?? [];
+  const porCat = Number(cfg.ml_por_categoria ?? 15);
+  const resumo: Record<string, number> = {};
+  for (const c of cats) {
+    const r = await fetch(`https://api.mercadolibre.com/highlights/MLB/category/${c.id}`, { headers: h });
+    if (!r.ok) { resumo[c.nome] = 0; continue; }
+    const itens = ((await r.json()).content ?? []).filter((x: any) => x.type === "PRODUCT").slice(0, porCat);
+    const linhas = [];
+    for (const it of itens) {
+      const p = await fetch(`https://api.mercadolibre.com/products/${it.id}`, { headers: h });
+      if (!p.ok) continue;
+      const j = await p.json();
+      if (!j.name) continue;
+      linhas.push({
+        id: it.id, categoria_id: c.id, categoria: c.nome, posicao: it.position, nome: j.name,
+        imagem_url: (j.pictures?.[0]?.url ?? j.pictures?.[0]?.secure_url ?? null)?.replace(/^http:/, "https:") ?? null,
+        atualizado_em: new Date().toISOString(),
+      });
+    }
+    // a lista é do dia: sai o que deixou de ser destaque (menos o que o usuário já cadastrou)
+    await db.from("ml_mais_vendidos").delete().eq("categoria_id", c.id).eq("cadastrada", false).not("id", "in", `(${linhas.map((l) => l.id).join(",") || "x"})`);
+    if (linhas.length) await db.from("ml_mais_vendidos").upsert(linhas, { onConflict: "id" });
+    resumo[c.nome] = linhas.length;
+  }
+  await registrar(db, "Garimpeiro", "Atualizou os mais vendidos do Mercado Livre",
+    Object.entries(resumo).map(([k, v]) => `${k}: ${v}`).join(", "));
+  return { ok: true, por_categoria: resumo };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const db = admin();
@@ -29,6 +64,7 @@ Deno.serve(async (req) => {
       }
       return json(out);
     }
+    if (body.acao === "mais_vendidos") return json(await maisVendidos(db));
     const cfg = await lerConfig(db);
     const buscas = await buscasDoDia(db, cfg, body.nicho_id);
     const palavras = buscas.map((b) => b.palavra);

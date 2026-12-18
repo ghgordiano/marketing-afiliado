@@ -2,10 +2,15 @@ import { useEffect, useState } from "react";
 import { detectarPlataforma, linkAmazon, montarTexto, NOME_PLAT, supabase, type Plataforma } from "../supabase";
 
 /** Cadastro manual: serve para Mercado Livre e Amazon (e Shopee sem API). */
-export default function NovaOferta({ fechar }: { fechar: () => void }) {
-  const [f, setF] = useState({
-    plataforma: "mercadolivre" as Plataforma, link_produto: "", link_afiliado: "", titulo: "",
-    preco: "", preco_original: "", cupom: "", imagem_url: "", loja: "",
+type Campos = {
+  plataforma: Plataforma; link_produto: string; link_afiliado: string; titulo: string;
+  preco: string; preco_original: string; cupom: string; imagem_url: string; loja: string;
+};
+
+export default function NovaOferta({ fechar, inicial, aoSalvar }: { fechar: () => void; inicial?: Partial<Campos>; aoSalvar?: () => Promise<void> }) {
+  const [f, setF] = useState<Campos>({
+    plataforma: "mercadolivre", link_produto: "", link_afiliado: "", titulo: "",
+    preco: "", preco_original: "", cupom: "", imagem_url: "", loja: "", ...inicial,
   });
   const [cfg, setCfg] = useState<{ modelo: string; tag: string }>({ modelo: "{titulo}\n\n{de_por}\n{cupom}\n{link}", tag: "" });
   const [erro, setErro] = useState("");
@@ -39,7 +44,7 @@ export default function NovaOferta({ fechar }: { fechar: () => void }) {
       cupom: f.cupom || null, imagem_url: f.imagem_url || null, loja: f.loja || null, origem: "manual",
     };
     const { error } = await supabase.from("ofertas").insert({ ...o, texto: montarTexto(cfg.modelo, o) });
-    if (error) setErro(error.message); else fechar();
+    if (error) setErro(error.message); else { await aoSalvar?.(); fechar(); }
   }
 
   return (
