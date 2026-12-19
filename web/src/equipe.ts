@@ -43,7 +43,7 @@ export const EQUIPE: Membro[] = [
     quando: "Logo depois do Seedorf", usa: "Modelo de texto",
   },
   {
-    cargo: "Revisor", nome: "Tite", sigla: "TI", situacao: "ativo",
+    cargo: "Revisor", nome: "Fábio Carille", sigla: "FC", situacao: "ativo",
     resumo: "Confere antes de sair.",
     faz: [
       "Barra produto repetido dentro do prazo configurado",
