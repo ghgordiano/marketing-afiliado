@@ -1,19 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { chamarFuncao, supabase } from "../supabase";
+import { APELIDOS, EQUIPE } from "../equipe";
 
 type Atividade = { id: number; agente: string; acao: string; detalhe: string | null; criado_em: string };
 type Regras = { modo_autonomia: string; auto_nota_min: number; auto_desconto_min: number; auto_max_dia: number; repeticao_dias: number; nicho: string };
 
-/** Nomes da equipe escolhidos pelo diretor (o nome interno do cargo continua igual no sistema) */
-export const APELIDOS: Record<string, string> = {
-  Garimpeiro: "Garro",
-  Curador: "Seedorf",
-  Redator: "Doutor Sócrates",
-  Revisor: "Tite",
-  Publicador: "Memphis Depay",
-  "Social media": "Carlitos Tevez",
-  Gerente: "Gabriel Henrique",
-};
 const apelido = (cargo: string) => APELIDOS[cargo] ?? cargo;
 /** Troca os cargos citados nos textos dos agentes pelos nomes da equipe */
 const comNomes = (t: string) => t
@@ -22,16 +13,6 @@ const comNomes = (t: string) => t
   .replace(/\bpelo Revisor\b/g, `por ${APELIDOS.Revisor}`)
   .replace(/\bRevisor\b/g, APELIDOS.Revisor);
 
-const AGENTES = [
-  { nome: "Garimpeiro", funcao: "Busca ofertas na Shopee e no Mercado Livre", quando: "Todo dia às 7h" },
-  { nome: "Curador", funcao: "Dá nota de 0 a 100 e explica o motivo", quando: "De hora em hora" },
-  { nome: "Redator", funcao: "Escreve o texto das melhores ofertas", quando: "Após o Seedorf" },
-  { nome: "Revisor", funcao: "Barra produto repetido antes do envio", quando: "A cada envio" },
-  { nome: "Publicador", funcao: "Envia ao WhatsApp respeitando os limites", quando: "A cada minuto" },
-  { nome: "Piloto automático", funcao: "Aprova sozinho as ofertas com nota alta", quando: "Só quando ligado" },
-  { nome: "Social media", funcao: "Cuida do Instagram @top.ofertas2k e das métricas", quando: "Todo dia às 23h50" },
-  { nome: "Gerente", funcao: "O senhor. Recebe o relatório que fecha o dia", quando: "Todo dia às 21h30" },
-];
 
 const quando = (d: string) => {
   const dt = new Date(d), hoje = new Date();
@@ -93,7 +74,7 @@ export default function Equipe() {
       <div className="barra">
         <div>
           <h1>Equipe</h1>
-          <p className="sub">Os robôs que trabalham por trás do painel. O senhor é o diretor.</p>
+          <p className="sub">Os robôs que trabalham por trás do painel: o que cada um faz, quando trabalha e o que fez por último. O senhor é o diretor.</p>
         </div>
         <div className="acoes"><button className="primario" onClick={rodar} disabled={rodando}>{rodando ? "Trabalhando…" : "Rodar equipe agora"}</button></div>
       </div>
@@ -144,20 +125,43 @@ export default function Equipe() {
         </div>
       )}
 
+      <h2 className="secao">Como a equipe trabalha</h2>
+      <ol className="fluxo">
+        {EQUIPE.filter((m) => m.cargo !== "Gerente").map((m) => (
+          <li key={m.cargo} className={m.situacao}><span className="avatar">{m.sigla}</span><strong>{m.nome}</strong><span>{m.resumo}</span></li>
+        ))}
+        <li className="voce"><span className="avatar">GH</span><strong>O senhor</strong><span>Aprova e acompanha.</span></li>
+      </ol>
+
       <h2 className="secao">Quem faz o quê</h2>
-      <div className="agentes">
-        {AGENTES.map((a) => {
-          const ult = ultimaDe(a.nome);
-          const desligado = a.nome === "Piloto automático" && !auto;
+      <div className="membros">
+        {EQUIPE.map((m) => {
+          const ult = ultimaDe(m.cargo);
           return (
-            <div key={a.nome} className={`agente ${desligado ? "desligado" : ""}`}>
-              <div className="agente-topo"><strong>{apelido(a.nome)}</strong><span className="tag">{desligado ? "desligado" : a.quando}</span></div>
-              <span className="cargo">{a.nome}{a.nome === "Gerente" ? " · o senhor" : ""}</span>
-              <p>{a.funcao}</p>
-              <span className="ultima">{ult ? `${ult.acao} · ${quando(ult.criado_em)}` : "Ainda sem atividade"}</span>
-            </div>
+            <article key={m.cargo} className={`membro ${m.situacao}`}>
+              <header>
+                <span className="avatar">{m.sigla}</span>
+                <div><strong>{m.nome}</strong><span className="cargo">{m.cargo}{m.situacao === "voce" ? " · o senhor" : ""}</span></div>
+                <span className={`selo-status ${m.situacao}`}>{m.situacao === "ativo" ? "Trabalhando" : m.situacao === "aguardando" ? "Aguardando" : "Diretor"}</span>
+              </header>
+              <ul>{m.faz.map((f) => <li key={f}>{f}</li>)}</ul>
+              <dl>
+                <dt>Quando</dt><dd>{m.quando}</dd>
+                <dt>Usa</dt><dd>{m.usa}</dd>
+              </dl>
+              {m.obs && <p className="dica">{m.obs}</p>}
+              <span className="ultima">{ult ? `Último: ${comNomes(ult.acao)} · ${quando(ult.criado_em)}` : "Ainda sem atividade registrada"}</span>
+            </article>
           );
         })}
+        <article className={`membro ${auto ? "ativo" : "aguardando"}`}>
+          <header>
+            <span className="avatar">PA</span>
+            <div><strong>Piloto automático</strong><span className="cargo">Modo de trabalho</span></div>
+            <span className={`selo-status ${auto ? "ativo" : "aguardando"}`}>{auto ? "Ligado" : "Desligado"}</span>
+          </header>
+          <ul><li>Aprova sozinho as ofertas com nota e desconto acima das regras</li><li>Só liga quando o senhor escolher, no quadro “Modo de trabalho” acima</li></ul>
+        </article>
       </div>
 
       <h2 className="secao">Linha do tempo</h2>
