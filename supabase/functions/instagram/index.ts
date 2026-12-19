@@ -137,6 +137,40 @@ async function publicar(db: any, t: string) {
   }
 }
 
+/** Publica um post avulso (1 imagem ou carrossel de 2 a 10) a partir de URLs públicas de JPEG. Só por pedido do usuário. */
+async function publicarPost(db: any, t: string, imagens: string[], legenda: string) {
+  if (!imagens.length || imagens.length > 10) throw new Error("Envie de 1 a 10 imagens");
+  const conta = ehTokenIG(t) ? "me" : IG_USER_ID;
+  const post = async (path: string, params: Record<string, string>) => {
+    const r = await fetch(`${base(t)}/${path}`, { method: "POST", body: new URLSearchParams({ ...params, access_token: t }) });
+    const j = await r.json();
+    if (!r.ok || j.error) throw new Error(`Instagram ${r.status}: ${j.error?.message ?? JSON.stringify(j).slice(0, 200)}`);
+    return j;
+  };
+  const pronto = async (id: string) => {
+    for (let i = 0; i < 15; i++) {
+      const st = await ig(id, t, { fields: "status_code" });
+      if (st.status_code === "FINISHED") return;
+      if (st.status_code === "ERROR") throw new Error("Instagram recusou uma imagem");
+      await new Promise((r) => setTimeout(r, 2000));
+    }
+  };
+  let criacao: string;
+  if (imagens.length === 1) {
+    criacao = (await post(`${conta}/media`, { image_url: imagens[0], caption: legenda })).id;
+  } else {
+    const filhos: string[] = [];
+    for (const u of imagens) filhos.push((await post(`${conta}/media`, { image_url: u, is_carousel_item: "true" })).id);
+    for (const f of filhos) await pronto(f);
+    criacao = (await post(`${conta}/media`, { media_type: "CAROUSEL", children: filhos.join(","), caption: legenda })).id;
+  }
+  await pronto(criacao);
+  const pub = await post(`${conta}/media_publish`, { creation_id: criacao });
+  const info = await ig(pub.id, t, { fields: "permalink" }).catch(() => ({}));
+  await registrar(db, "Social media", `Publicou ${imagens.length > 1 ? "um carrossel" : "um post"} no Instagram`, legenda.split("\n")[0]);
+  return { ok: true, media_id: pub.id, link: (info as any).permalink ?? null };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const db = admin();
@@ -151,6 +185,7 @@ Deno.serve(async (req) => {
     }
     const t = await token(db);
     if (acao === "publicar") return json(await publicar(db, t));
+    if (acao === "publicar_post") return json(await publicarPost(db, t, body.imagens ?? [], String(body.legenda ?? "")));
     const p = await perfil(t);
     if (acao === "testar") return json({ ok: true, perfil: p });
 
