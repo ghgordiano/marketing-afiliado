@@ -43,15 +43,17 @@ export default function MaisVendidosML() {
       <div className="barra">
         <div>
           <h1>Mais vendidos · Mercado Livre</h1>
-          <p className="sub">Os campeões de venda de cada categoria, atualizados todo dia às 07h15{quando && ` (última: ${quando})`}. O Mercado Livre não informa preço por API: confira no site antes de cadastrar.</p>
+          <p className="sub">Os campeões de venda de cada categoria, atualizados todo dia às 07h15{quando && ` (última: ${quando})`}. Siga os 3 passos de cada produto: o Mercado Livre não informa o preço por API, então ele é conferido no site.</p>
         </div>
         <div className="acoes"><button onClick={atualizar} disabled={ocupado}>{ocupado ? "Atualizando…" : "Atualizar agora"}</button></div>
       </div>
       {aviso && <p className="aviso" onClick={() => setAviso("")}>{aviso}</p>}
 
       <div className="filtros">
-        <button className={!cat ? "ativa" : ""} onClick={() => setCat("")}>Todas</button>
-        {cats.map((c) => <button key={c} className={cat === c ? "ativa" : ""} onClick={() => setCat(c)}>{c}</button>)}
+        <div className="pilulas">
+          <button className={!cat ? "ativa" : ""} onClick={() => setCat("")}>Todas</button>
+          {cats.map((c) => <button key={c} className={cat === c ? "ativa" : ""} onClick={() => setCat(c)}>{c}</button>)}
+        </div>
       </div>
 
       {lista.length === 0 ? <p className="vazio">Nenhum item ainda. Clique em “Atualizar agora”.</p> : (

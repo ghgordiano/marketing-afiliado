@@ -62,7 +62,7 @@ export default function Ofertas() {
       <div className="barra">
         <div>
           <h1>{TITULO[status]}</h1>
-          <p className="sub">{ofertas.length === 1 ? "1 oferta" : `${ofertas.length} ofertas`}, as mais vantajosas primeiro</p>
+          <p className="sub">{ofertas.length === 1 ? "1 oferta" : `${ofertas.length} ofertas`}, as de maior nota do Seedorf primeiro. Toque em “Revisar e enviar” para conferir o texto e publicar.</p>
         </div>
         <div className="acoes">
           <button onClick={coletar} disabled={coletando}>{coletando ? "Buscando…" : "Buscar ofertas agora"}</button>
@@ -129,9 +129,9 @@ export default function Ofertas() {
                   <p className="curador aguardando">Aguardando a avaliação do Seedorf (ele avalia de hora em hora)</p>
                 )}
                 <div className="meta">
-                  <span className="nota" title="Pontuação: soma de desconto, comissão, vendas e avaliação">Pontuação {Number(o.score).toFixed(0)}</span>
-                  {o.comissao_pct != null && <span>comissão {Number(o.comissao_pct).toFixed(1)}%</span>}
-                  {o.vendas != null && <span>{o.vendas} vendas</span>}
+                  {o.comissao_pct != null && <span title="Quanto o senhor ganha por venda">{Number(o.comissao_pct).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}% de comissão</span>}
+                  {o.vendas != null && <span>{o.vendas.toLocaleString("pt-BR")} vendidos</span>}
+                  {o.avaliacao != null && Number(o.avaliacao) > 0 && <span>★ {Number(o.avaliacao).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}</span>}
                   {!o.link_afiliado && <span className="erro">sem link de afiliado</span>}
                 </div>
                 <div className="botoes">

@@ -41,16 +41,21 @@ export default function Fila() {
 
   return (
     <section>
-      <div className="barra"><h1>Fila de disparo</h1></div>
+      <div className="barra">
+        <div>
+          <h1>Fila de envio</h1>
+          <p className="sub">Ofertas aprovadas esperando a vez de sair pelo robô do WhatsApp, com o horário e o resultado de cada envio.</p>
+        </div>
+      </div>
       <div className="filtros">
         <div className="pilulas">
-          {["pendente", "enviado", "erro", "cancelado", ""].map((s) => (
-            <button key={s} className={filtro === s ? "ativa" : ""} onClick={() => setFiltro(s)}>{s || "todos"}</button>
+          {([["pendente", "Na fila"], ["enviado", "Enviadas"], ["erro", "Com erro"], ["cancelado", "Canceladas"], ["", "Todas"]] as const).map(([s, rotulo]) => (
+            <button key={s} className={filtro === s ? "ativa" : ""} onClick={() => setFiltro(s)}>{rotulo}</button>
           ))}
         </div>
       </div>
       {aviso && <p className="aviso" onClick={() => setAviso("")}>{aviso}</p>}
-      {itens.length === 0 ? <p className="vazio">Nada por aqui.</p> : (
+      {itens.length === 0 ? <p className="vazio">{filtro === "pendente" ? "Nenhuma oferta na fila. Elas entram aqui quando o senhor aprova uma oferta para o robô do WhatsApp (disponível depois do chip e do servidor)." : "Nada por aqui."}</p> : (
         <table>
           <thead><tr><th>Oferta</th><th>Destino</th><th>Agendado</th><th>Enviado</th><th>Status</th><th></th></tr></thead>
           <tbody>

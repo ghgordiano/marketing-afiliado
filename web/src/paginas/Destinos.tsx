@@ -30,7 +30,12 @@ export default function Destinos() {
 
   return (
     <section>
-      <div className="barra"><h1>Grupos e canais do WhatsApp</h1></div>
+      <div className="barra">
+        <div>
+          <h1>Grupos e canais do WhatsApp</h1>
+          <p className="sub">Para onde o robô envia as ofertas. O cadastro é feito uma vez, quando o WhatsApp do robô estiver conectado (chip e servidor).</p>
+        </div>
+      </div>
       <form className="cartao linha" onSubmit={adicionar}>
         <label>Nome<input value={f.nome} onChange={(e) => setF({ ...f, nome: e.target.value })} required placeholder="Ofertas VIP #1" /></label>
         <label>Tipo
@@ -45,11 +50,14 @@ export default function Destinos() {
         <button className="primario">Adicionar</button>
       </form>
       {erro && <p className="erro">{erro}</p>}
-      <p className="dica">Para descobrir o ID: no painel da Evolution API, abra a instância e liste os grupos
-        (<code>GET /group/fetchAllGroups/&lt;instância&gt;</code>) ou os canais (<code>/newsletter</code>). O número do robô precisa ser admin do grupo/canal.</p>
+      <details className="dica">
+        <summary>Como descobrir o ID do grupo ou canal</summary>
+        No painel da Evolution API, abra a instância e liste os grupos (<code>GET /group/fetchAllGroups/&lt;instância&gt;</code>) ou os canais (<code>/newsletter</code>). O número do robô precisa ser administrador do grupo ou canal. Na hora de conectar, o Claude faz isso pelo senhor.
+      </details>
       <table>
         <thead><tr><th>Nome</th><th>Tipo</th><th>ID</th><th>Ativo</th><th></th></tr></thead>
         <tbody>
+          {lista.length === 0 && <tr><td colSpan={5} className="dica">Nenhum grupo ou canal cadastrado ainda. Eles entram aqui quando o robô do WhatsApp for conectado.</td></tr>}
           {lista.map((d) => (
             <tr key={d.id}>
               <td>{d.nome}</td><td><span className="tag">{d.tipo}</span></td><td><code>{d.jid}</code></td>

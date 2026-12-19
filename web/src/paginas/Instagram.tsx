@@ -85,15 +85,15 @@ export default function Instagram() {
         <p className="vazio">Ainda sem dados. Clique em “Atualizar agora”.</p>
       ) : (
         <>
-          <h2 className="secao">Crescimento de seguidores</h2>
-          <div className="grafico-barras" role="img" aria-label="Seguidores por dia">
+          {dias.length >= 2 && <h2 className="secao">Crescimento de seguidores</h2>}
+          {dias.length >= 2 && <div className="grafico-barras" role="img" aria-label="Seguidores por dia">
             {[...dias].reverse().map((d) => (
               <div key={d.dia} className="barra-dia" title={`${dataCurta(d.dia)}: ${n(d.seguidores)} seguidores`}>
                 <span style={{ height: `${((d.seguidores ?? 0) / maxSeg) * 100}%` }} />
                 <small>{dataCurta(d.dia)}</small>
               </div>
             ))}
-          </div>
+          </div>}
           <h2 className="secao">Dia a dia</h2>
           <table>
             <thead><tr><th>Dia</th><th>Seguidores</th><th>Posts</th><th>Alcance</th><th>Visitas ao perfil</th><th>Cliques no link</th><th>Interações</th></tr></thead>

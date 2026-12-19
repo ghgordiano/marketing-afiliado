@@ -16,6 +16,15 @@ const PERIODOS = [["7", "7 dias"], ["30", "30 dias"], ["90", "90 dias"]] as cons
 const confirmada = (s: string | null) => /conclu|complet|valid|aprov|pago|paid/i.test(s ?? "");
 const cancelada = (s: string | null) => /cancel|invalid|recus|devolv/i.test(s ?? "");
 
+/** Situação da venda em português (a Shopee manda em inglês) */
+function situacao(s: string | null) {
+  const t = (s ?? "").toUpperCase();
+  if (!t || t === "PENDING" || t === "UNPAID") return "Pendente";
+  if (/COMPLET|CONFIRM|PAID|SETTLED|VALID/.test(t)) return "Confirmada";
+  if (/CANCEL|INVALID|FAIL|REJECT/.test(t)) return "Cancelada";
+  return s!.charAt(0).toUpperCase() + s!.slice(1).toLowerCase();
+}
+
 export default function Vendas() {
   const [vendas, setVendas] = useState<Venda[]>([]);
   const [dias, setDias] = useState("30");
@@ -124,7 +133,7 @@ export default function Vendas() {
                   <td>{LOJAS[v.plataforma] ?? v.plataforma}</td>
                   <td>{brl(v.valor_compra)}</td>
                   <td><strong>{brl(v.comissao)}</strong></td>
-                  <td><span className={`st ${confirmada(v.status) ? "enviado" : cancelada(v.status) ? "erro" : "pendente"}`}>{v.status || "pendente"}</span></td>
+                  <td><span className={`st ${confirmada(v.status) ? "enviado" : cancelada(v.status) ? "erro" : "pendente"}`}>{situacao(v.status)}</span></td>
                   <td>{v.origem === "manual" && <button className="link" onClick={() => remover(v)}>Apagar</button>}</td>
                 </tr>
               ))}

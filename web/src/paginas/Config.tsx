@@ -55,11 +55,18 @@ export default function Config() {
 
   return (
     <section>
-      <div className="barra"><h1>Configurações</h1><button className="primario" onClick={salvar}>Salvar</button></div>
+      <div className="barra">
+        <div>
+          <h1>Configurações</h1>
+          <p className="sub">Regras de envio, busca de ofertas, contas das lojas e o modelo do texto. Depois de mudar, clique em Salvar.</p>
+        </div>
+        <button className="primario" onClick={salvar}>Salvar</button>
+      </div>
       {msg && <p className="aviso" onClick={() => setMsg("")}>{msg}</p>}
       <div className="colunas">
         <div className="cartao">
-          <h3>Robô de disparo</h3>
+          <h3>Envio pelo WhatsApp</h3>
+          <p className="dica">Valem quando o robô do WhatsApp estiver conectado (chip e servidor). Até lá, o envio é manual.</p>
           <div className="linha">
             <label>Intervalo entre envios (min)<input type="number" min={1} value={c.intervalo_minutos} onChange={(e) => setC({ ...c, intervalo_minutos: Number(e.target.value) })} /></label>
             <label>Limite por dia<input type="number" min={1} value={c.limite_diario} onChange={(e) => setC({ ...c, limite_diario: Number(e.target.value) })} /></label>
@@ -70,22 +77,22 @@ export default function Config() {
           </div>
           <p className="dica">Intervalos maiores e limite diário baixo reduzem o risco de bloqueio do número.</p>
 
-          <h3>Coleta automática diária (Shopee e Mercado Livre)</h3>
-          <p className="dica">O robô busca todo dia às 07h e coloca as melhores na aba Ofertas, para o senhor escolher.</p>
-          <p className="dica">As palavras-chave agora ficam na aba <b>Nichos</b>, separadas por assunto.</p>
-          <label>Ofertas por palavra-chave, por loja<input type="number" min={1} max={30} value={c.ofertas_por_palavra} onChange={(e) => setC({ ...c, ofertas_por_palavra: Number(e.target.value) })} /></label>
+          <h3>Busca automática de ofertas</h3>
+          <p className="dica">Todo dia às 07h o Garro busca na Shopee (pelas palavras dos <b>Nichos</b> ativos) e na Nike, e coloca as melhores em “Escolher ofertas”.</p>
+          <label>Ofertas por palavra-chave<input type="number" min={1} max={30} value={c.ofertas_por_palavra} onChange={(e) => setC({ ...c, ofertas_por_palavra: Number(e.target.value) })} /></label>
           <label>Desconto mínimo para entrar na lista (%)<input type="number" min={0} max={95} value={c.desconto_minimo} onChange={(e) => setC({ ...c, desconto_minimo: Number(e.target.value) })} /></label>
 
           <h3>Mercado Livre</h3>
-          <p className="dica">Para o robô buscar ofertas no ML, conecte sua conta uma vez. Se o ML pedir de novo no futuro, é só repetir.</p>
+          <p className="dica">A conta conectada traz os “Mais vendidos ML” todo dia. Se o Mercado Livre desconectar no futuro, é só conectar de novo.</p>
           <button type="button" onClick={conectarML}>Conectar conta do Mercado Livre</button>
 
           <h3>Amazon</h3>
+          <p className="dica">Todo link da Amazon cadastrado no painel recebe esta tag sozinho, para a comissão cair na sua conta.</p>
           <label>Tag de associado<input value={c.amazon_tag} onChange={(e) => setC({ ...c, amazon_tag: e.target.value })} placeholder="seunome-20" /></label>
         </div>
         <div className="cartao">
           <h3>Modelo do texto</h3>
-          <p className="dica">Variáveis: <code>{"{titulo}"}</code> <code>{"{de_por}"}</code> <code>{"{cupom}"}</code> <code>{"{loja}"}</code> <code>{"{link}"}</code></p>
+          <p className="dica">É o texto que o Doutor Sócrates monta para cada oferta no WhatsApp. As palavras entre chaves são trocadas pelos dados da oferta: <code>{"{titulo}"}</code> <code>{"{de_por}"}</code> <code>{"{cupom}"}</code> <code>{"{loja}"}</code> <code>{"{link}"}</code></p>
           <textarea rows={9} value={c.modelo_texto} onChange={(e) => setC({ ...c, modelo_texto: e.target.value })} />
           <h4>Prévia</h4>
           <div className="whats"><div className="balao" dangerouslySetInnerHTML={{ __html: whatsHtml(montarTexto(c.modelo_texto, EXEMPLO)) }} /></div>

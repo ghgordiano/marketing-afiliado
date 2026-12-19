@@ -361,3 +361,10 @@ a.botao { text-decoration: none; display: inline-flex; align-items: center; }
 .mini strong { display: block; font-size: .9rem; }
 .mini small { color: var(--texto-2); font-size: .78rem; }
 @media (max-width: 900px) { .inicio-grade { grid-template-columns: 1fr; } .fluxo li::after { display: none; } .grupo-titulo { display: none; } .lateral nav .grupo { flex-direction: row; } }
+.barra-dia { max-width: 48px; }
+.grafico-barras { justify-content: flex-start; }
+details.dica summary { cursor: pointer; color: var(--texto); font-weight: 600; margin-bottom: .4rem; }
+details.dica { margin: .8rem 0 1rem; }
+.ml-item .tag { align-self: flex-start; }
+.ml-item .acoes button, .ml-item .acoes a.botao { padding: .45rem .7rem; font-size: .85rem; }
+.ml-item .acoes { flex-direction: row; }
