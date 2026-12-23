@@ -1,14 +1,17 @@
 // Robô de disparo: pega o próximo item da fila e envia ao WhatsApp via Evolution API.
 // Chamado a cada minuto pelo pg_cron, ou pelo painel ({ disparo_id } para "enviar agora").
-// Secrets: EVOLUTION_URL, EVOLUTION_APIKEY, EVOLUTION_INSTANCIA
+// Secrets: EVOLUTION_APIKEY, EVOLUTION_INSTANCIA (padrão "topofertas") e EVOLUTION_URL.
+// Quando o robô roda no computador do usuário (túnel da Cloudflare), o endereço muda a cada início:
+// o script local avisa a função robo-registrar, que guarda o endereço em segredos.evolution_url (tem prioridade).
 import { admin, autorizar, cors, json, lerConfig } from "../_shared/comum.ts";
 import { registrar } from "../_shared/ia.ts";
 
+let urlRobo: string | null = null;
 async function enviar(jid: string, texto: string, imagem?: string | null) {
-  const urlBase = Deno.env.get("EVOLUTION_URL");
-  if (!urlBase) throw new Error("Evolution API ainda não configurada (secrets EVOLUTION_*)");
+  const urlBase = urlRobo ?? Deno.env.get("EVOLUTION_URL");
+  if (!urlBase) throw new Error("Robô do WhatsApp desligado ou não configurado (ligue o robô no computador)");
   const base = urlBase.replace(/\/$/, "");
-  const inst = Deno.env.get("EVOLUTION_INSTANCIA")!;
+  const inst = Deno.env.get("EVOLUTION_INSTANCIA") ?? "topofertas";
   const headers = { "Content-Type": "application/json", apikey: Deno.env.get("EVOLUTION_APIKEY")! };
   const [rota, corpo] = imagem
     ? [`message/sendMedia/${inst}`, { number: jid, mediatype: "image", media: imagem, caption: texto }]
@@ -29,6 +32,10 @@ Deno.serve(async (req) => {
   const body = await req.json().catch(() => ({}));
   const cfg = await lerConfig(db);
   const manual = !!body.disparo_id;
+  const { data: rob } = await db.from("segredos").select("valor").eq("chave", "evolution_url").maybeSingle();
+  urlRobo = rob?.valor ?? null;
+  // robô desligado (computador desligado): não gasta tentativas da fila, só espera ele voltar
+  if (!manual && !urlRobo && !Deno.env.get("EVOLUTION_URL")) return json({ ok: true, motivo: "robô do WhatsApp desligado" });
 
   if (!manual) {
     const j = cfg.janela_envio ?? { inicio: 0, fim: 24 };

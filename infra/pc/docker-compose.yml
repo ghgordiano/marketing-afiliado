@@ -1,0 +1,21 @@
+# Robô do WhatsApp (Evolution API) rodando no computador do diretor.
+# Só escuta no próprio computador (127.0.0.1); o acesso de fora é pelo túnel da Cloudflare aberto pelo iniciar-robo.ps1.
+services:
+  api:
+    image: evoapicloud/evolution-api:v2.3.8
+    restart: always
+    env_file: .env
+    depends_on: [postgres, redis]
+    ports: ["127.0.0.1:8080:8080"]
+    volumes: [instancias:/evolution/instances]
+  postgres:
+    image: postgres:15
+    restart: always
+    env_file: .env
+    volumes: [bd:/var/lib/postgresql/data]
+  redis:
+    image: redis:7
+    restart: always
+    command: redis-server --appendonly yes
+    volumes: [cache:/data]
+volumes: { instancias: {}, bd: {}, cache: {} }
