@@ -53,17 +53,26 @@ O motivo deve ter uma frase curta, em português, citando o fator decisivo.`;
     const validos = new Set(novas.map((o: any) => o.id));
     avaliacoes = r.avaliacoes.filter((a) => validos.has(a.id));
   } else {
-    // Sem IA: nota automática de 0 a 100 = desconto (até 50) + comissão (até 20) + vendas (até 20) + avaliação (até 10)
+    // Sem IA: nota automática = desconto (peso 50) + comissão (20) + vendas (20) + avaliação (10).
+    // Lojas que não informam comissão, vendas ou avaliação (Nike, Mercado Livre) não perdem esses pontos:
+    // a nota é calculada só com os fatores disponíveis, na mesma proporção (0 a 100).
     avaliacoes = novas.map((o: any) => {
-      const desc = Math.min(50, Number(o.desconto_pct ?? 0) * 0.625);
-      const com = Math.min(20, (Math.min(Number(o.comissao_pct ?? 0), 15) / 15) * 20);
-      const ven = Math.min(20, (Math.log10(Number(o.vendas ?? 0) + 1) / 4) * 20);
-      const ava = o.avaliacao ? Math.max(0, Math.min(10, ((Number(o.avaliacao) - 3.5) / 1.5) * 10)) : 0;
+      let pontos = Math.min(50, Number(o.desconto_pct ?? 0) * 0.625), peso = 50;
       const partes = [`${Math.round(Number(o.desconto_pct ?? 0))}% de desconto`];
-      if (o.comissao_pct != null) partes.push(`comissão de ${Number(o.comissao_pct).toFixed(0)}%`);
-      if (o.vendas != null) partes.push(`${o.vendas} vendas`);
-      if (o.avaliacao) partes.push(`avaliação ${o.avaliacao}`);
-      return { id: o.id, nota: Math.round(desc + com + ven + ava), motivo: `Nota automática: ${partes.join(", ")}.` };
+      if (o.comissao_pct != null) {
+        pontos += Math.min(20, (Math.min(Number(o.comissao_pct), 15) / 15) * 20); peso += 20;
+        partes.push(`comissão de ${Number(o.comissao_pct).toFixed(0)}%`);
+      }
+      if (o.vendas != null) {
+        pontos += Math.min(20, (Math.log10(Number(o.vendas) + 1) / 4) * 20); peso += 20;
+        partes.push(`${o.vendas} vendas`);
+      }
+      if (o.avaliacao) {
+        pontos += Math.max(0, Math.min(10, ((Number(o.avaliacao) - 3.5) / 1.5) * 10)); peso += 10;
+        partes.push(`avaliação ${o.avaliacao}`);
+      }
+      const extra = peso < 100 ? " (a loja não informa vendas/avaliação; nota pelos dados disponíveis)" : "";
+      return { id: o.id, nota: Math.round((pontos / peso) * 100), motivo: `Nota automática: ${partes.join(", ")}.${extra}` };
     });
   }
 
