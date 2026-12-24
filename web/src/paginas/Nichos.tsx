@@ -25,7 +25,8 @@ export default function Nichos() {
   }, []);
   useEffect(() => { carregar(); }, [carregar]);
 
-  const separar = (t: string) => t.split(/[\n,]/).map((p) => p.trim()).filter(Boolean);
+  // aceita uma palavra por linha ou separadas por vírgula / ponto e vírgula; tira pontuação solta nas pontas
+  const separar = (t: string) => [...new Set(t.split(/[\n,;]/).map((p) => p.replace(/^[\s.:;,-]+|[\s.:;,-]+$/g, "").replace(/\s+/g, " ")).filter(Boolean))];
 
   async function criar(e: React.FormEvent) {
     e.preventDefault();
