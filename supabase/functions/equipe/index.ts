@@ -1,4 +1,4 @@
-// A equipe trabalhando em sequência: Curador -> Redator -> Piloto automático.
+// A equipe trabalhando em sequência: Curador -> Redator -> Homem de confiança (Renato Augusto).
 // Chamada pelo pg_cron (de hora em hora, 07h–22h) e pelo botão "Rodar equipe agora" do painel.
 import { admin, autorizar, cors, json, lerConfig } from "../_shared/comum.ts";
 import { perguntarJSON, perguntarTexto, registrar, REGRAS_REDATOR, temIA } from "../_shared/ia.ts";
@@ -100,26 +100,49 @@ async function redator(db: any, cfg: Record<string, any>) {
   return feitos;
 }
 
+// Renato Augusto, o "homem de confiança": escolhe sozinho as melhores ofertas do dia (padrão 5)
+// e manda para a fila. Varia nicho, loja e produto para o grupo não ficar repetitivo.
 async function piloto(db: any, cfg: Record<string, any>) {
   if (cfg.modo_autonomia !== "automatico") return 0;
   const inicio = new Date(); inicio.setUTCHours(3, 0, 0, 0); // 00h em Brasília
   if (inicio > new Date()) inicio.setUTCDate(inicio.getUTCDate() - 1);
-  const { count } = await db.from("ofertas").select("id", { count: "exact", head: true })
+  const { data: hoje } = await db.from("ofertas").select("nicho, plataforma")
     .eq("decisao", "piloto").gte("decidido_em", inicio.toISOString());
-  const restante = Number(cfg.auto_max_dia ?? 8) - (count ?? 0);
+  const restante = Number(cfg.auto_max_dia ?? 5) - (hoje?.length ?? 0);
   if (restante <= 0) return 0;
 
-  const { data: cand } = await db.from("ofertas").select("id, titulo, nota_ia")
+  const { data: cand } = await db.from("ofertas").select("id, titulo, nota_ia, nicho, plataforma, id_externo, desconto_pct")
     .eq("status", "nova").gte("nota_ia", Number(cfg.auto_nota_min ?? 80))
-    .gte("desconto_pct", Number(cfg.auto_desconto_min ?? 30)).not("link_afiliado", "is", null)
-    .order("nota_ia", { ascending: false }).limit(restante);
+    .gte("desconto_pct", Number(cfg.auto_desconto_min ?? 30)).not("link_afiliado", "is", null).not("texto", "is", null)
+    .order("nota_ia", { ascending: false }).order("desconto_pct", { ascending: false }).limit(60);
+
+  const porNicho: Record<string, number> = {}, porLoja: Record<string, number> = {};
+  for (const h of hoje ?? []) {
+    porNicho[h.nicho ?? "-"] = (porNicho[h.nicho ?? "-"] ?? 0) + 1;
+    porLoja[h.plataforma] = (porLoja[h.plataforma] ?? 0) + 1;
+  }
+  const vistos = new Set<string>();
+  const escolhidas: any[] = [];
+  // 1ª passada com variedade (até 2 por nicho e 3 por loja); 2ª completa se faltar
+  for (const rigido of [true, false]) {
+    for (const o of cand ?? []) {
+      if (escolhidas.length >= restante) break;
+      const chave = `${o.plataforma}:${o.id_externo ?? o.id}`;
+      if (vistos.has(chave) || escolhidas.includes(o)) continue;
+      const n = o.nicho ?? "-";
+      if (rigido && ((porNicho[n] ?? 0) >= 2 || (porLoja[o.plataforma] ?? 0) >= 3)) continue;
+      vistos.add(chave); escolhidas.push(o);
+      porNicho[n] = (porNicho[n] ?? 0) + 1; porLoja[o.plataforma] = (porLoja[o.plataforma] ?? 0) + 1;
+    }
+  }
+
   let aprovadas = 0;
-  for (const o of cand ?? []) {
-    await db.from("ofertas").update({ decisao: "piloto" }).eq("id", o.id);
+  for (const o of escolhidas) {
+    await db.from("ofertas").update({ decisao: "piloto", decidido_em: new Date().toISOString() }).eq("id", o.id);
     const { error } = await db.rpc("enfileirar_oferta", { p_oferta: o.id });
     if (error) { await db.from("ofertas").update({ decisao: null }).eq("id", o.id); continue; }
     aprovadas++;
-    await registrar(db, "Piloto automático", `Aprovou "${o.titulo}"`, `Nota ${o.nota_ia} · foi para a fila de envio`);
+    await registrar(db, "Homem de confiança", `Escolheu "${o.titulo}"`, `Nota ${o.nota_ia} · ${Math.round(o.desconto_pct)}% off · foi para a fila de envio`);
   }
   return aprovadas;
 }
@@ -135,7 +158,7 @@ Deno.serve(async (req) => {
     catch (e) {
       const msg = String((e as Error)?.message ?? e);
       resultado[nome] = { erro: msg };
-      await registrar(db, nome === "piloto" ? "Piloto automático" : nome[0].toUpperCase() + nome.slice(1), "Encontrou um problema", msg);
+      await registrar(db, nome === "piloto" ? "Homem de confiança" : nome[0].toUpperCase() + nome.slice(1), "Encontrou um problema", msg);
     }
   }
   return json({ ok: true, ...resultado });

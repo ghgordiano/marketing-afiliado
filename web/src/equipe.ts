@@ -28,7 +28,7 @@ export const EQUIPE: Membro[] = [
     faz: [
       "Dá uma nota de 0 a 100 para cada oferta e explica o motivo",
       "Pesa desconto, comissão, vendas e avaliação",
-      "Aprende com as suas escolhas para um dia ligar o piloto automático",
+      "Aprende com as suas escolhas",
     ],
     quando: "De hora em hora, das 07h20 às 22h20", usa: "Ofertas novas do painel",
   },
@@ -43,6 +43,17 @@ export const EQUIPE: Membro[] = [
     quando: "Logo depois do Seedorf", usa: "Modelo de texto",
   },
   {
+    cargo: "Homem de confiança", nome: "Renato Augusto", sigla: "RA", situacao: "ativo",
+    resumo: "Escolhe as 5 do dia.",
+    faz: [
+      "Seleciona sozinho as melhores ofertas do dia (padrão: 5)",
+      "Só escolhe com nota e desconto acima das regras, com link e texto prontos",
+      "Varia nicho e loja para o grupo não ficar repetitivo",
+      "Manda para a fila; o Memphis envia no horário certo",
+    ],
+    quando: "Logo depois do Doutor Sócrates, de hora em hora, até completar o dia", usa: "Notas do Seedorf e regras da Equipe",
+  },
+  {
     cargo: "Revisor", nome: "Fábio Carille", sigla: "FC", situacao: "ativo",
     resumo: "Confere antes de sair.",
     faz: [
@@ -52,14 +63,13 @@ export const EQUIPE: Membro[] = [
     quando: "A cada envio", usa: "Histórico de envios",
   },
   {
-    cargo: "Publicador", nome: "Memphis Depay", sigla: "MD", situacao: "aguardando",
+    cargo: "Publicador", nome: "Memphis Depay", sigla: "MD", situacao: "ativo",
     resumo: "Envia para o WhatsApp.",
     faz: [
       "Envia as ofertas aprovadas para o canal e os grupos",
       "Respeita o horário, o intervalo e o limite diário",
     ],
-    quando: "A cada minuto, das 8h às 22h", usa: "WhatsApp (Evolution API)",
-    obs: "Aguardando o chip e o servidor. Até lá, o envio é pelo botão “Enviar pelo meu WhatsApp”.",
+    quando: "A cada minuto, das 8h às 22h", usa: "WhatsApp (robô no computador do diretor)",
   },
   {
     cargo: "Social media", nome: "Carlitos Tevez", sigla: "CT", situacao: "ativo",
@@ -83,4 +93,4 @@ export const EQUIPE: Membro[] = [
   },
 ];
 
-export const APELIDOS: Record<string, string> = Object.fromEntries(EQUIPE.map((m) => [m.cargo, m.nome]));
+export const APELIDOS: Record<string, string> = { ...Object.fromEntries(EQUIPE.map((m) => [m.cargo, m.nome])), "Piloto automático": "Renato Augusto" };

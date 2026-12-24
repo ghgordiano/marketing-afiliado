@@ -86,13 +86,13 @@ export default function Equipe() {
           <div className="pilulas larga">
             <button className={!auto ? "ativa" : ""} aria-pressed={!auto} onClick={() => salvar({ modo_autonomia: "manual" })}>O diretor aprova tudo</button>
             <button className={auto ? "ativa" : ""} aria-pressed={auto} onClick={() => {
-              if (!pronto && !confirm("Seedorf ainda não tem histórico suficiente para concordar com o senhor. Ligar o piloto automático mesmo assim?")) return;
+              if (!pronto && !confirm("Seedorf ainda não tem histórico suficiente para concordar com o senhor. Deixar o Renato Augusto escolher mesmo assim?")) return;
               salvar({ modo_autonomia: "automatico" });
-            }}>Piloto automático</button>
+            }}>Renato Augusto escolhe</button>
           </div>
           <p className="dica">{auto
-            ? `O piloto envia sozinho até ${regras.auto_max_dia} ofertas por dia com nota ${regras.auto_nota_min}+ e desconto de ${regras.auto_desconto_min}%+. As demais esperam o senhor.`
-            : "Nada é enviado sem o senhor tocar em “Revisar e enviar”. Cada escolha ensina o Seedorf."}</p>
+            ? `Renato Augusto escolhe sozinho até ${regras.auto_max_dia} ofertas por dia, com nota ${regras.auto_nota_min}+ e desconto de ${regras.auto_desconto_min}%+, variando nicho e loja. O senhor ainda pode aprovar outras à mão.`
+            : "Nada é enviado sem o senhor tocar em “Revisar e enviar”. Renato Augusto fica de folga. Cada escolha ensina o Seedorf."}</p>
           <div className="linha">
             <label>Nota mínima<input type="number" min={50} max={100} value={regras.auto_nota_min} onChange={(e) => setRegras({ ...regras, auto_nota_min: Number(e.target.value) })} onBlur={() => salvar({ auto_nota_min: regras.auto_nota_min })} /></label>
             <label>Desconto mínimo (%)<input type="number" min={0} max={95} value={regras.auto_desconto_min} onChange={(e) => setRegras({ ...regras, auto_desconto_min: Number(e.target.value) })} onBlur={() => salvar({ auto_desconto_min: regras.auto_desconto_min })} /></label>
@@ -110,8 +110,8 @@ export default function Equipe() {
             <span style={{ width: `${Math.min(100, ((desemp?.total ?? 0) / 30) * 100)}%` }} />
           </div>
           <p className="dica">{pronto
-            ? "Seedorf já pensa como o senhor. Pode ligar o piloto automático com segurança."
-            : `Faltam ${Math.max(0, 30 - (desemp?.total ?? 0))} decisões para medir com confiança. A recomendação para ligar o piloto é 85% ou mais.`}</p>
+            ? "Seedorf já pensa como o senhor. O Renato Augusto pode escolher com segurança."
+            : `Faltam ${Math.max(0, 30 - (desemp?.total ?? 0))} decisões para medir com confiança. A recomendação para deixar o Renato Augusto escolher é 85% ou mais.`}</p>
           <label>Perfil do grupo (Seedorf usa para dar as notas)
             <textarea rows={2} value={regras.nicho} onChange={(e) => setRegras({ ...regras, nicho: e.target.value })} onBlur={() => salvar({ nicho: regras.nicho })} />
           </label>
@@ -135,14 +135,15 @@ export default function Equipe() {
 
       <h2 className="secao">Quem faz o quê</h2>
       <div className="membros">
-        {EQUIPE.map((m) => {
+        {EQUIPE.map((m0) => {
+          const m = m0.cargo === "Homem de confiança" && !auto ? { ...m0, situacao: "aguardando" as const, obs: "De folga: ligue “Renato Augusto escolhe” no quadro Modo de trabalho." } : m0;
           const ult = ultimaDe(m.cargo);
           return (
             <article key={m.cargo} className={`membro ${m.situacao}`}>
               <header>
                 <span className="avatar">{m.sigla}</span>
                 <div><strong>{m.nome}</strong><span className="cargo">{m.cargo}{m.situacao === "voce" ? " · o senhor" : ""}</span></div>
-                <span className={`selo-status ${m.situacao}`}>{m.situacao === "ativo" ? "Trabalhando" : m.situacao === "aguardando" ? "Aguardando" : "Diretor"}</span>
+                <span className={`selo-status ${m.situacao}`}>{m.situacao === "ativo" ? "Trabalhando" : m.situacao === "aguardando" ? (m.cargo === "Homem de confiança" ? "De folga" : "Aguardando") : "Diretor"}</span>
               </header>
               <ul>{m.faz.map((f) => <li key={f}>{f}</li>)}</ul>
               <dl>
@@ -154,14 +155,6 @@ export default function Equipe() {
             </article>
           );
         })}
-        <article className={`membro ${auto ? "ativo" : "aguardando"}`}>
-          <header>
-            <span className="avatar">PA</span>
-            <div><strong>Piloto automático</strong><span className="cargo">Modo de trabalho</span></div>
-            <span className={`selo-status ${auto ? "ativo" : "aguardando"}`}>{auto ? "Ligado" : "Desligado"}</span>
-          </header>
-          <ul><li>Aprova sozinho as ofertas com nota e desconto acima das regras</li><li>Só liga quando o senhor escolher, no quadro “Modo de trabalho” acima</li></ul>
-        </article>
       </div>
 
       <h2 className="secao">Linha do tempo</h2>
