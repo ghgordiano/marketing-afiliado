@@ -31,9 +31,9 @@ export default function Revisar({ oferta, fechar }: { oferta: Oferta; fechar: ()
     if (novo && antigo && texto.includes(antigo)) setTexto(texto.replaceAll(antigo, novo));
   }
 
-  async function gerarLinkML() {
-    if (oferta.link_produto) await navigator.clipboard.writeText(oferta.link_produto).catch(() => {});
-    window.open("https://www.mercadolivre.com.br/l/afiliados-gerar-link", "_blank");
+  function gerarLinkML() {
+    window.open("https://www.mercadolivre.com.br/afiliados/hub", "_blank", "noopener");
+    if (oferta.link_produto) navigator.clipboard.writeText(oferta.link_produto).catch(() => {});
   }
 
   async function gerar(usarIa: boolean) {

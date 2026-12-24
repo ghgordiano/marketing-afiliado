@@ -28,9 +28,10 @@ export default function MaisVendidosML() {
     setOcupado(false);
   }
 
-  async function abrirHub(i: Item) {
-    await navigator.clipboard.writeText(`https://www.mercadolivre.com.br/p/${i.id}`).catch(() => {});
+  function abrirHub(i: Item) {
+    // abre a janela primeiro: o navegador bloqueia janelas abertas depois de uma espera (como copiar texto)
     window.open("https://www.mercadolivre.com.br/afiliados/hub", "_blank", "noopener");
+    navigator.clipboard.writeText(`https://www.mercadolivre.com.br/p/${i.id}`).catch(() => {});
     setAviso("Link do produto copiado. No Hub, use o gerador de links, cole, copie o link de afiliado e volte para cadastrar.");
   }
 
