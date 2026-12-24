@@ -58,8 +58,9 @@ export const EQUIPE: Membro[] = [
     cargo: "Revisor", nome: "Fábio Carille", sigla: "FC", situacao: "ativo",
     resumo: "Confere antes de sair.",
     faz: [
-      "Barra produto repetido dentro do prazo configurado",
-      "Confere se a oferta tem link de afiliado",
+      "Barra produto repetido no mesmo grupo dentro do prazo configurado (padrão 7 dias)",
+      "Barra o mesmo produto em outra cor ou versão (masculina/feminina)",
+      "Barra oferta da Shopee ou Nike que o Garro não encontra na loja há mais de 3 dias",
     ],
     quando: "A cada envio", usa: "Histórico de envios",
   },

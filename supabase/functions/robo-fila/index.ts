@@ -5,6 +5,12 @@
 import { admin, cors, json, lerConfig } from "../_shared/comum.ts";
 import { registrar } from "../_shared/ia.ts";
 
+const nomeBase = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+  .replace(/\s+-\s+[^-]*$/, "")
+  .replace(/\b(masculin[oa]|feminin[oa]|unissex|infantil|juvenil|adulto)\b/g, "")
+  .replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+const DIAS_OFERTA_VELHA = 3; // oferta automática que o Garro não vê há mais tempo que isso pode ter mudado de preço
+
 const horaSP = () => Number(new Intl.DateTimeFormat("pt-BR", { hour: "numeric", hour12: false, timeZone: "America/Sao_Paulo" }).format(new Date()));
 
 Deno.serve(async (req) => {
@@ -72,7 +78,7 @@ Deno.serve(async (req) => {
       return json({ ok: true, motivo: "aguardando intervalo" });
   }
 
-  let q = db.from("disparos").select("id, texto, imagem_url, oferta_id, destino_id, tentativas, destinos(nome, jid, ativo), ofertas(titulo, plataforma, id_externo)")
+  let q = db.from("disparos").select("id, texto, imagem_url, oferta_id, destino_id, tentativas, destinos(nome, jid, ativo), ofertas(titulo, plataforma, id_externo, visto_em)")
     .eq("status", "pendente").lte("agendado_para", new Date().toISOString());
   if (temUrgente) q = q.eq("urgente", true);
   const { data: item } = await q.order("agendado_para").limit(1).maybeSingle();
@@ -83,18 +89,30 @@ Deno.serve(async (req) => {
   if (!trava?.length) return json({ ok: true, motivo: "item já em envio" });
   const d: any = item.destinos, of: any = item.ofertas;
 
+  // Fábio Carille, o Revisor: última conferência antes de enviar
+  const barrar = async (motivo: string) => {
+    await db.from("disparos").update({ status: "cancelado", erro: motivo }).eq("id", item.id);
+    await registrar(db, "Revisor", `Barrou "${of?.titulo ?? "oferta"}"`, motivo);
+    return json({ ok: true, motivo });
+  };
+  // 1) oferta velha: Shopee e Nike são recoletadas todo dia; se o Garro não a vê há dias, o preço pode ter mudado
+  if (["shopee", "awin"].includes(of?.plataforma) && of?.visto_em &&
+      Date.now() - new Date(of.visto_em).getTime() > DIAS_OFERTA_VELHA * 86400_000)
+    return await barrar(`Barrado pelo Revisor: o Garro não encontra esta oferta na loja há mais de ${DIAS_OFERTA_VELHA} dias (o preço pode ter mudado)`);
+
   const dias = Number(cfg.repeticao_dias ?? 7);
-  if (of?.id_externo && dias > 0) {
+  if (dias > 0) {
     const desde = new Date(Date.now() - dias * 86400_000).toISOString();
-    const { data: iguais } = await db.from("ofertas").select("id").eq("plataforma", of.plataforma).eq("id_externo", of.id_externo);
-    const { count } = await db.from("disparos").select("id", { count: "exact", head: true })
-      .in("oferta_id", (iguais ?? []).map((x: any) => x.id)).eq("destino_id", item.destino_id).eq("status", "enviado").gte("enviado_em", desde);
-    if ((count ?? 0) > 0) {
-      const motivo = `Barrado pelo Revisor: este produto já foi enviado para "${d?.nome}" nos últimos ${dias} dias`;
-      await db.from("disparos").update({ status: "cancelado", erro: motivo }).eq("id", item.id);
-      await registrar(db, "Revisor", `Barrou "${of.titulo}"`, motivo);
-      return json({ ok: true, motivo });
-    }
+    const { data: recentes } = await db.from("disparos").select("oferta_id, ofertas(titulo, plataforma, id_externo)")
+      .eq("destino_id", item.destino_id).eq("status", "enviado").gte("enviado_em", desde).limit(500);
+    // 2) mesmo produto já enviado para este destino
+    if (of?.id_externo && (recentes ?? []).some((r: any) => r.ofertas?.plataforma === of.plataforma && r.ofertas?.id_externo === of.id_externo))
+      return await barrar(`Barrado pelo Revisor: este produto já foi enviado para "${d?.nome}" nos últimos ${dias} dias`);
+    // 3) "gêmeo": o mesmo produto em outra cor ou versão (masculina/feminina)
+    const base = nomeBase(of?.titulo ?? "");
+    const gemeo = (recentes ?? []).find((r: any) => r.oferta_id !== item.oferta_id && nomeBase(r.ofertas?.titulo ?? "") === base);
+    if (base && gemeo)
+      return await barrar(`Barrado pelo Revisor: um produto igual em outra versão ("${gemeo.ofertas?.titulo}") já foi enviado para "${d?.nome}" nos últimos ${dias} dias`);
   }
   if (!d?.ativo) {
     await db.from("disparos").update({ status: "cancelado", erro: "destino inativo" }).eq("id", item.id);
