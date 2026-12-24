@@ -1,0 +1,32 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:F;src:url(forte.ttf)}@font-face{font-family:M;src:url(media.ttf)}
+*{margin:0;box-sizing:border-box}body{background:#000}
+.s{position:relative;width:1080px;height:1350px;overflow:hidden;background:radial-gradient(circle at 50% 38%,#1B2B5E 0%,#0B1226 62%);color:#fff;font-family:M}
+.marca{position:absolute;left:90px;top:80px;font-family:F;font-size:40px;letter-spacing:3px;opacity:.9}.marca b{color:#FF7A1A}
+.h{font-family:F;text-transform:uppercase;line-height:.92;letter-spacing:-2px}
+.lar{color:#FF7A1A}.amb{color:#FFC247}
+.neve{position:absolute;border-radius:50%;background:#fff}
+.rodape{position:absolute;left:0;right:0;bottom:0;height:110px;background:#16224A;border-top:6px solid #FF7A1A;display:flex;align-items:center;justify-content:center;font-family:F;font-size:34px;letter-spacing:2px}
+</style></head><body>
+<section class="s" id="s1">
+  <div id="neve"></div>
+  <div class="marca">TOP OFERTAS <b>2K</b></div>
+  <svg style="position:absolute;left:340px;top:170px" width="400" height="520" viewBox="0 0 400 520">
+    <polygon points="200,40 215,78 256,80 224,104 236,144 200,120 164,144 176,104 144,80 185,78" fill="#FFC247"/>
+    <path d="M200 120 L300 250 L250 250 L340 370 L280 370 L380 500 L20 500 L120 370 L60 370 L150 250 L100 250 Z" fill="#FF7A1A"/>
+    <path d="M118 300 Q200 340 282 300" stroke="#FFC247" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <path d="M90 420 Q200 470 310 420" stroke="#FFC247" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <circle cx="160" cy="215" r="13" fill="#fff"/><circle cx="245" cy="320" r="14" fill="#0B1226"/><circle cx="150" cy="345" r="14" fill="#fff"/>
+    <circle cx="270" cy="440" r="15" fill="#fff"/><circle cx="130" cy="455" r="15" fill="#0B1226"/><circle cx="210" cy="395" r="13" fill="#fff"/>
+    <rect x="178" y="500" width="44" height="20" fill="#7A3E12"/>
+  </svg>
+  <div class="h" style="position:absolute;left:0;width:1080px;text-align:center;top:745px;font-size:138px;white-space:nowrap">Feliz <span class="lar">Natal</span></div>
+  <div style="position:absolute;left:0;width:1080px;text-align:center;top:920px;font-size:50px;line-height:1.25">Que o seu Natal seja cheio de amor,<br>presentes… <span class="amb">e bons descontos!</span> 🎁</div>
+  <div style="position:absolute;left:0;width:1080px;text-align:center;top:1100px;font-size:38px;opacity:.85">Obrigado por estar com a gente desde o começo.</div>
+  <div class="rodape"><span>COM CARINHO, EQUIPE TOP OFERTAS 2K</span></div>
+</section>
+<script>
+const n=document.getElementById('neve');let s=7;const r=()=>{s=(s*9301+49297)%233280;return s/233280};
+for(let i=0;i<70;i++){const d=document.createElement('div');const t=3+r()*9;d.className='neve';
+d.style.cssText=`width:${t}px;height:${t}px;left:${r()*1080}px;top:${r()*1230}px;opacity:${.25+r()*.6}`;n.appendChild(d);}
+</script></body></html>
