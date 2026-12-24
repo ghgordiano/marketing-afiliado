@@ -38,7 +38,8 @@ html,body{width:1080px;height:1920px;overflow:hidden;background:#0B1226}
   <div id="zoom" style="position:absolute;inset:0;transform-origin:540px 900px">
   <div class="txt" id="t4" style="color:#fff"><div>SIGA O</div><div>TOP OFERTAS</div><div style="color:#FF7A1A">2K</div></div>
   <div class="obj tag" id="g4"></div>
-  <div class="obj" id="arroba" style="left:0;width:1080px;text-align:center;top:1560px;font-size:60px;color:#FFC247;letter-spacing:1px">@top.ofertas2k</div>
+  <div class="obj" id="arroba" style="left:0;width:1080px;text-align:center;top:1540px;font-size:60px;color:#FFC247;letter-spacing:1px">@top.ofertas2k</div>
+  <div class="obj" id="bio" style="left:0;width:1080px;text-align:center;top:1630px;font-size:40px;color:#fff;letter-spacing:2px">GRUPO NO WHATSAPP · LINK NA BIO</div>
   </div>
   <div class="obj" id="b4a" style="width:1080px;height:160px;background:#FFC247;left:0"></div>
 </div>
@@ -83,6 +84,7 @@ window.render=function(t){
     S('zoom',{transform:`scale(${1+(t-10.5)*.012})`});
     S('t4',{transform:`translateY(${(1-eo(p(t,10.5,10.8)))*60}px)`});
     S('g4',{left:'330px',top:(1160+(1-eo(p(t,10.8,11.3)))*700)+'px'});
+    S('bio',{opacity:eo(p(t,12.0,12.4)),transform:`translateY(${(1-eo(p(t,12.0,12.4)))*30}px)`});
     S('arroba',{opacity:eo(p(t,11.4,11.8)),transform:`translateY(${(1-eo(p(t,11.4,11.8)))*30}px)`});
     S('b4a',{top:(1760+eo(p(t,10.6,11.1))*200)+'px'});
   }
