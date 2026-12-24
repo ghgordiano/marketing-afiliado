@@ -61,6 +61,7 @@ export const EQUIPE: Membro[] = [
       "Barra produto repetido no mesmo grupo dentro do prazo configurado (padrão 7 dias)",
       "Barra o mesmo produto em outra cor ou versão (masculina/feminina)",
       "Barra oferta da Shopee ou Nike que o Garro não encontra na loja há mais de 3 dias",
+      "Barra oferta sem foto do produto",
     ],
     quando: "A cada envio", usa: "Histórico de envios",
   },
@@ -68,7 +69,8 @@ export const EQUIPE: Membro[] = [
     cargo: "Publicador", nome: "Memphis Depay", sigla: "MD", situacao: "ativo",
     resumo: "Envia para o WhatsApp.",
     faz: [
-      "Envia as ofertas aprovadas para o canal e os grupos",
+      "Envia as ofertas da fila (foto + texto) para os grupos e canais ativos",
+      "Tenta 3 vezes se der erro; o “Enviar agora” fura a fila",
       "Respeita o horário, o intervalo e o limite diário",
     ],
     quando: "A cada minuto, das 8h às 22h", usa: "WhatsApp (robô no computador do diretor)",

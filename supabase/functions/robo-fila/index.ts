@@ -95,6 +95,8 @@ Deno.serve(async (req) => {
     await registrar(db, "Revisor", `Barrou "${of?.titulo ?? "oferta"}"`, motivo);
     return json({ ok: true, motivo });
   };
+  // 0) sem foto do produto não sai (regra do diretor)
+  if (!item.imagem_url) return await barrar("Barrado pelo Revisor: a oferta está sem foto do produto");
   // 1) oferta velha: Shopee e Nike são recoletadas todo dia; se o Garro não a vê há dias, o preço pode ter mudado
   if (["shopee", "awin"].includes(of?.plataforma) && of?.visto_em &&
       Date.now() - new Date(of.visto_em).getTime() > DIAS_OFERTA_VELHA * 86400_000)
