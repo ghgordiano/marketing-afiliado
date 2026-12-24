@@ -18,7 +18,7 @@ export default function Destinos() {
     setAchados(g.data ?? []);
     setRobo((r.data as { status: string | null; visto: string | null }) ?? null);
   }, []);
-  useEffect(() => { carregar(); }, [carregar]);
+  useEffect(() => { carregar(); const t = setInterval(carregar, 30000); return () => clearInterval(t); }, [carregar]);
 
   async function adicionar(e: React.FormEvent) {
     e.preventDefault(); setErro("");
