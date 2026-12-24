@@ -49,9 +49,10 @@ export const EQUIPE: Membro[] = [
       "Seleciona sozinho as melhores ofertas do dia (padrão: 5)",
       "Só escolhe com nota e desconto acima das regras, com link e texto prontos",
       "Varia nicho e loja para o grupo não ficar repetitivo",
-      "Manda para a fila; o Memphis envia no horário certo",
+      "Trata como um só o mesmo produto em outra cor ou versão (masculina/feminina)",
+      "Espalha as escolhidas pelo dia: 9h, 12h, 15h, 18h e 21h",
     ],
-    quando: "Logo depois do Doutor Sócrates, de hora em hora, até completar o dia", usa: "Notas do Seedorf e regras da Equipe",
+    quando: "Às 07h20 (completa nas rodadas seguintes se faltar)", usa: "Notas do Seedorf e regras da Equipe",
   },
   {
     cargo: "Revisor", nome: "Fábio Carille", sigla: "FC", situacao: "ativo",

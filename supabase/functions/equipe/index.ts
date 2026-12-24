@@ -110,12 +110,18 @@ async function redator(db: any, cfg: Record<string, any>) {
 }
 
 // Renato Augusto, o "homem de confiança": escolhe sozinho as melhores ofertas do dia (padrão 5)
-// e manda para a fila. Varia nicho, loja e produto para o grupo não ficar repetitivo.
+// e manda para a fila em horários espalhados (padrão 9h, 12h, 15h, 18h e 21h).
+// Varia nicho, loja e produto, e trata como um só os "gêmeos" (mesmo produto em outra cor ou versão masculina/feminina).
+const nomeBase = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+  .replace(/\s+-\s+[^-]*$/, "")
+  .replace(/\b(masculin[oa]|feminin[oa]|unissex|infantil|juvenil|adulto)\b/g, "")
+  .replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+
 async function piloto(db: any, cfg: Record<string, any>) {
   if (cfg.modo_autonomia !== "automatico") return 0;
   const inicio = new Date(); inicio.setUTCHours(3, 0, 0, 0); // 00h em Brasília
   if (inicio > new Date()) inicio.setUTCDate(inicio.getUTCDate() - 1);
-  const { data: hoje } = await db.from("ofertas").select("nicho, plataforma")
+  const { data: hoje } = await db.from("ofertas").select("titulo, nicho, plataforma")
     .eq("decisao", "piloto").gte("decidido_em", inicio.toISOString());
   const restante = Number(cfg.auto_max_dia ?? 5) - (hoje?.length ?? 0);
   if (restante <= 0) return 0;
@@ -123,35 +129,47 @@ async function piloto(db: any, cfg: Record<string, any>) {
   const { data: cand } = await db.from("ofertas").select("id, titulo, nota_ia, nicho, plataforma, id_externo, desconto_pct")
     .eq("status", "nova").gte("nota_ia", Number(cfg.auto_nota_min ?? 80))
     .gte("desconto_pct", Number(cfg.auto_desconto_min ?? 30)).not("link_afiliado", "is", null).not("texto", "is", null)
-    .order("nota_ia", { ascending: false }).order("desconto_pct", { ascending: false }).limit(60);
+    .order("nota_ia", { ascending: false }).order("desconto_pct", { ascending: false }).limit(80);
 
   const porNicho: Record<string, number> = {}, porLoja: Record<string, number> = {};
+  const bases = new Set<string>();
   for (const h of hoje ?? []) {
     porNicho[h.nicho ?? "-"] = (porNicho[h.nicho ?? "-"] ?? 0) + 1;
     porLoja[h.plataforma] = (porLoja[h.plataforma] ?? 0) + 1;
+    bases.add(nomeBase(h.titulo ?? ""));
   }
   const vistos = new Set<string>();
   const escolhidas: any[] = [];
-  // 1ª passada com variedade (até 2 por nicho e 3 por loja); 2ª completa se faltar
+  // 1ª passada com variedade (até 2 por nicho e 3 por loja); 2ª completa se faltar. Gêmeos nunca.
   for (const rigido of [true, false]) {
     for (const o of cand ?? []) {
       if (escolhidas.length >= restante) break;
-      const chave = `${o.plataforma}:${o.id_externo ?? o.id}`;
-      if (vistos.has(chave) || escolhidas.includes(o)) continue;
+      const chave = `${o.plataforma}:${o.id_externo ?? o.id}`, base = nomeBase(o.titulo ?? "");
+      if (vistos.has(chave) || bases.has(base) || escolhidas.includes(o)) continue;
       const n = o.nicho ?? "-";
       if (rigido && ((porNicho[n] ?? 0) >= 2 || (porLoja[o.plataforma] ?? 0) >= 3)) continue;
-      vistos.add(chave); escolhidas.push(o);
+      vistos.add(chave); bases.add(base); escolhidas.push(o);
       porNicho[n] = (porNicho[n] ?? 0) + 1; porLoja[o.plataforma] = (porLoja[o.plataforma] ?? 0) + 1;
     }
   }
 
+  // horários do dia (Brasília): a 1ª escolha do dia vai no 1º horário, a 2ª no 2º...; horário já passado = agora
+  const horarios: number[] = Array.isArray(cfg.auto_horarios) && cfg.auto_horarios.length ? cfg.auto_horarios.map(Number) : [9, 12, 15, 18, 21];
+  const quando = (k: number) => {
+    const h = horarios[Math.min(k, horarios.length - 1)];
+    const t = new Date(inicio.getTime() + h * 3600_000);
+    return t > new Date() ? t : new Date();
+  };
+
   let aprovadas = 0;
   for (const o of escolhidas) {
+    const hora = quando((hoje?.length ?? 0) + aprovadas);
     await db.from("ofertas").update({ decisao: "piloto", decidido_em: new Date().toISOString() }).eq("id", o.id);
-    const { error } = await db.rpc("enfileirar_oferta", { p_oferta: o.id });
+    const { error } = await db.rpc("enfileirar_oferta", { p_oferta: o.id, p_quando: hora.toISOString() });
     if (error) { await db.from("ofertas").update({ decisao: null }).eq("id", o.id); continue; }
     aprovadas++;
-    await registrar(db, "Homem de confiança", `Escolheu "${o.titulo}"`, `Nota ${o.nota_ia} · ${Math.round(o.desconto_pct)}% off · foi para a fila de envio`);
+    const hBR = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }).format(hora);
+    await registrar(db, "Homem de confiança", `Escolheu "${o.titulo}"`, `Nota ${o.nota_ia} · ${Math.round(o.desconto_pct)}% off · sai por volta das ${hBR}`);
   }
   return aprovadas;
 }
