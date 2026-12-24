@@ -34,8 +34,14 @@ Deno.serve(async (req) => {
   const manual = !!body.disparo_id;
   const { data: rob } = await db.from("segredos").select("valor").eq("chave", "evolution_url").maybeSingle();
   urlRobo = rob?.valor ?? null;
-  // robô desligado (computador desligado): não gasta tentativas da fila, só espera ele voltar
-  if (!manual && !urlRobo && !Deno.env.get("EVOLUTION_URL")) return json({ ok: true, motivo: "robô do WhatsApp desligado" });
+  // Sem Evolution configurada: quem envia é o "robô leve" do computador (função robo-fila), que consulta a fila sozinho.
+  if (!urlRobo && !Deno.env.get("EVOLUTION_URL")) {
+    if (manual) {
+      await db.from("disparos").update({ urgente: true, agendado_para: new Date().toISOString() }).eq("id", body.disparo_id).eq("status", "pendente");
+      return json({ ok: true, motivo: "O robô do computador envia em até 1 minuto (se estiver ligado)" });
+    }
+    return json({ ok: true, motivo: "a fila é atendida pelo robô do computador" });
+  }
 
   if (!manual) {
     const j = cfg.janela_envio ?? { inicio: 0, fim: 24 };

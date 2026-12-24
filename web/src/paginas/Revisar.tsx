@@ -64,8 +64,9 @@ export default function Revisar({ oferta, fechar }: { oferta: Oferta; fechar: ()
       if (agora) {
         const { data: fila } = await supabase.from("disparos").select("id")
           .eq("oferta_id", oferta.id).eq("status", "pendente").in("destino_id", marcados);
-        for (const d of fila ?? []) await chamarFuncao("disparar", { disparo_id: d.id });
-        setMsg("Enviado!");
+        let aviso = "Enviado!";
+        for (const d of fila ?? []) { const r = await chamarFuncao("disparar", { disparo_id: d.id }); if (r?.motivo) aviso = r.motivo; }
+        setMsg(aviso);
       } else {
         setMsg(quando ? "Agendado." : "Adicionado à fila. O robô envia respeitando o intervalo configurado.");
       }

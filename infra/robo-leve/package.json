@@ -1,0 +1,13 @@
+{
+  "name": "robo-topofertas",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Robô leve do WhatsApp do TOP Ofertas 2K: consulta a fila do sistema e envia as ofertas.",
+  "scripts": { "start": "node robo.mjs" },
+  "dependencies": {
+    "baileys": "7.3.0",
+    "pino": "^9.0.0",
+    "qrcode-terminal": "0.12.0"
+  }
+}
