@@ -120,7 +120,7 @@ export async function gerarArte(d: DadosArte): Promise<Uint8Array> {
 
   // rodapé
   arte.composite(new Image(W, 96).fill(NAVY_2), 0, H - 96);
-  const rod = await Image.renderText(forte, 34, "LINK NA BIO  •  CANAL NO WHATSAPP", BRANCO);
+  const rod = await Image.renderText(forte, 34, "LINK NA BIO  •  GRUPO NO WHATSAPP", BRANCO);
   arte.composite(rod, (W - rod.width) / 2, H - 96 + (96 - rod.height) / 2);
   arte.composite(new Image(W, 6).fill(LARANJA), 0, H - 96);
 

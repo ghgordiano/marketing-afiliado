@@ -1,6 +1,7 @@
 // Carlitos Tevez: cuida do Instagram (@top.ofertas2k) pela API oficial com login do Instagram.
 // Ações: "testar" (lê o perfil), "metricas" (guarda o dia em instagram_diario; roda todo dia às 23h50),
-//        "previa" (gera arte + legenda de uma oferta, sem publicar), "publicar" (posta a próxima da fila; só com config.instagram_ligado).
+//        "previa" (gera arte + legenda de uma oferta, sem publicar), "publicar" (posta a próxima da fila; só com config.instagram_ligado),
+//        "publicar_post" (imagem/carrossel avulso) e "publicar_reels" (vídeo MP4) — esses dois só por pedido do diretor.
 // Secret: INSTAGRAM_TOKEN (token de longa duração). O token renovado fica em segredos.ig_token.
 import { admin, autorizar, cors, json, lerConfig } from "../_shared/comum.ts";
 import { registrar } from "../_shared/ia.ts";
@@ -65,7 +66,7 @@ function legenda(modelo: string, o: Record<string, any>): string {
   const dePor = o.preco_original && o.preco && p < po
     ? `💸 De ${brl(po)} por ${brl(p)} (${Math.round((1 - p / po) * 100)}% OFF)`
     : o.preco ? `💸 Por ${brl(p)}` : "";
-  const tags = ["ofertas", "promocao", "achadinhos", "descontos", semAcento(String(o.plataforma ?? "")), o.nicho ? semAcento(o.nicho) : ""]
+  const tags = ["ofertas", "promocao", "achadinhos", "descontos", semAcento(o.plataforma === "awin" ? "nike" : String(o.plataforma ?? "")), o.nicho ? semAcento(o.nicho) : ""]
     .filter(Boolean).map((t) => "#" + t);
   return modelo
     .replaceAll("{titulo}", o.titulo ?? "")
@@ -171,6 +172,32 @@ async function publicarPost(db: any, t: string, imagens: string[], legenda: stri
   return { ok: true, media_id: pub.id, link: (info as any).permalink ?? null };
 }
 
+/** Publica um Reels a partir da URL pública de um MP4 (vertical 9:16). Só por pedido do usuário. */
+async function publicarReels(db: any, t: string, video: string, legenda: string, capaSeg = 1) {
+  if (!video) throw new Error("Informe a URL do vídeo");
+  const conta = ehTokenIG(t) ? "me" : IG_USER_ID;
+  const post = async (path: string, params: Record<string, string>) => {
+    const r = await fetch(`${base(t)}/${path}`, { method: "POST", body: new URLSearchParams({ ...params, access_token: t }) });
+    const j = await r.json();
+    if (!r.ok || j.error) throw new Error(`Instagram ${r.status}: ${j.error?.message ?? JSON.stringify(j).slice(0, 200)}`);
+    return j;
+  };
+  const cont = await post(`${conta}/media`, { media_type: "REELS", video_url: video, caption: legenda, share_to_feed: "true", thumb_offset: String(capaSeg * 1000) });
+  // o Instagram baixa e processa o vídeo: espera até ~2 minutos
+  let st = "";
+  for (let i = 0; i < 40; i++) {
+    st = (await ig(cont.id, t, { fields: "status_code" })).status_code;
+    if (st === "FINISHED") break;
+    if (st === "ERROR") throw new Error("Instagram recusou o vídeo");
+    await new Promise((r) => setTimeout(r, 3000));
+  }
+  if (st !== "FINISHED") throw new Error("O Instagram ainda está processando o vídeo; tente publicar de novo em alguns minutos");
+  const pub = await post(`${conta}/media_publish`, { creation_id: cont.id });
+  const info = await ig(pub.id, t, { fields: "permalink" }).catch(() => ({}));
+  await registrar(db, "Social media", "Publicou um Reels no Instagram", legenda.split("\n")[0]);
+  return { ok: true, media_id: pub.id, link: (info as any).permalink ?? null };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const db = admin();
@@ -185,6 +212,7 @@ Deno.serve(async (req) => {
     }
     const t = await token(db);
     if (acao === "publicar") return json(await publicar(db, t));
+    if (acao === "publicar_reels") return json(await publicarReels(db, t, String(body.video ?? ""), String(body.legenda ?? ""), Number(body.capa_seg ?? 1)));
     if (acao === "publicar_post") return json(await publicarPost(db, t, body.imagens ?? [], String(body.legenda ?? "")));
     const p = await perfil(t);
     if (acao === "testar") return json({ ok: true, perfil: p });
