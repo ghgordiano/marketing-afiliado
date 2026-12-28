@@ -1,0 +1,113 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:F;src:url(forte.ttf)}@font-face{font-family:M;src:url(media.ttf)}
+*{margin:0;box-sizing:border-box}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#0B1226}
+#palco{position:relative;width:1080px;height:1920px;overflow:hidden;font-family:F}
+.cena{position:absolute;inset:0;display:none}
+.h{position:absolute;left:90px;width:900px;text-transform:uppercase;line-height:.95;letter-spacing:-2px;font-size:118px}
+.sub{position:absolute;left:90px;width:880px;font-family:M;font-size:50px;line-height:1.25}
+.num{position:absolute;left:90px;top:300px;width:130px;height:130px;border-radius:50%;background:#FF7A1A;color:#fff;font-size:84px;display:grid;place-items:center}
+.obj{position:absolute}
+.marca{position:absolute;z-index:5;left:90px;top:120px;font-size:44px;letter-spacing:3px;color:#fff;opacity:.85}
+.marca b{color:#FF7A1A}
+.lar{color:#FF7A1A}.amb{color:#FFC247}
+.card{position:absolute;background:#fff;border-radius:28px;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+</style></head><body><div id="palco">
+<div class="marca" id="marca">TOP OFERTAS <b>2K</b></div>
+
+<div class="cena" id="c0" style="background:#0B1226">
+  <div class="h" id="h0" style="top:560px;color:#fff;font-size:150px">Como<br>funciona<br>o <span class="lar">top</span><br><span class="lar">ofertas 2K?</span></div>
+  <div class="sub" id="s0" style="top:1360px;color:#FFC247">Em 4 passos simples 👇</div>
+</div>
+
+<div class="cena" id="c1" style="background:#0B1226">
+  <div class="num">1</div>
+  <div class="h" id="h1" style="top:480px;color:#fff">A gente<br><span class="lar">garimpa</span></div>
+  <div class="sub" id="s1" style="top:740px;color:#fff;opacity:.9">Todo dia vasculhamos centenas de ofertas da Shopee, Nike, Mercado Livre e Amazon.</div>
+  <div id="tags1"></div>
+  <div class="obj" id="lupa"></div>
+</div>
+
+<div class="cena" id="c2" style="background:#FF7A1A">
+  <div class="num" style="background:#0B1226">2</div>
+  <div class="h" id="h2" style="top:480px;color:#0B1226">Só ficam<br><span style="color:#fff">as melhores</span></div>
+  <div class="sub" id="s2" style="top:740px;color:#0B1226">Desconto de verdade, loja confiável e preço que vale a pena.</div>
+  <div id="tags2"></div>
+  <div class="obj" id="check"></div>
+</div>
+
+<div class="cena" id="c3" style="background:#0B1226">
+  <div class="num">3</div>
+  <div class="h" id="h3" style="top:480px;color:#fff;font-size:104px;white-space:nowrap">Chega no seu<br><span style="color:#25D366">WhatsApp</span></div>
+  <div class="obj" id="fone" style="left:250px;width:580px;height:900px;border:16px solid #fff;border-radius:64px;background:#ECE5DD;overflow:hidden">
+    <div style="height:110px;background:#075E54;color:#fff;font-family:M;font-size:34px;display:flex;align-items:center;padding-left:40px;gap:20px"><span style="width:60px;height:60px;border-radius:50%;background:#FF7A1A;display:inline-block"></span>TOP Ofertas 2K</div>
+    <div id="msg" style="position:absolute;left:30px;top:150px;width:490px;background:#fff;border-radius:22px;padding:18px;font-family:M;font-size:27px;color:#111;line-height:1.3">
+      <div style="height:230px;border-radius:14px;background:linear-gradient(135deg,#FFE0C7,#FFC247);display:grid;place-items:center;font-size:110px">🎁</div>
+      <div style="margin-top:14px"><b>😱 PREÇO DESPENCOU!</b><br>Produto top que você procurava<br><s style="color:#888">De R$ 199,90</s><br><b>💰 Por R$ 79,90 (60% OFF)</b><br><span style="color:#0A66C2">🛒 Compre aqui: link…</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="cena" id="c4" style="background:#0B1226">
+  <div class="num">4</div>
+  <div class="h" id="h4" style="top:480px;color:#fff">Você clica<br><span class="amb">e economiza</span></div>
+  <div class="sub" id="s4" style="top:740px;color:#fff;opacity:.9">O link leva direto para a loja. Sem pegadinha, sem cadastro.</div>
+  <div class="obj" id="botao" style="left:190px;top:1160px;width:700px;height:200px;border-radius:100px;background:#25D366;color:#fff;font-size:76px;display:grid;place-items:center">COMPRAR 🛒</div>
+  <div class="obj" id="dedo" style="font-size:180px">👆</div>
+  <div class="obj" id="selo" style="left:0;width:1080px;text-align:center;top:1520px;font-size:96px;color:#FF7A1A">100% GRÁTIS</div>
+</div>
+
+<div class="cena" id="c5" style="background:#FF7A1A">
+  <div class="h" id="h5" style="top:420px;color:#0B1226;font-size:150px">Entre<br>no nosso<br><span style="color:#fff">grupo!</span></div>
+  <div class="obj" id="g5" style="left:330px;top:1000px"></div>
+  <div class="obj" id="cta" style="left:90px;width:900px;top:1380px;height:150px;border-radius:30px;background:#0B1226;color:#fff;font-size:62px;display:grid;place-items:center">LINK NA BIO 👆</div>
+  <div class="obj" id="arroba" style="left:0;width:1080px;text-align:center;top:1590px;font-size:58px;color:#0B1226">@top.ofertas2k</div>
+</div>
+</div>
+<script>
+const TAG=(w,c='#FF7A1A')=>`<svg width="${w}" viewBox="0 0 300 200"><path d="M10 40 Q10 20 30 20 H200 L290 100 L200 180 H30 Q10 180 10 160 Z" fill="${c}" stroke="#fff" stroke-width="10" stroke-linejoin="round"/><circle cx="215" cy="100" r="16" fill="#0B1226" stroke="#fff" stroke-width="6"/><path d="M110 40 L70 110 H105 L90 165 L150 85 H112 L130 40 Z" fill="#fff"/></svg>`;
+const $=id=>document.getElementById(id);
+const pos1=[[120,1100,-10],[420,1050,8],[720,1120,-6],[220,1340,12],[560,1320,-12],[820,1380,6],[110,1580,4],[430,1560,-8],[740,1620,10]];
+$('tags1').innerHTML=pos1.map((q,i)=>`<div class="obj" id="a${i}">${TAG(220)}</div>`).join('');
+const pos2=[[90,1150],[420,1150],[750,1150],[250,1450],[590,1450]];
+$('tags2').innerHTML=pos2.map((q,i)=>`<div class="obj" id="b${i}">${TAG(240,'#0B1226')}</div>`).join('');
+$('lupa').innerHTML=`<svg width="360" viewBox="0 0 360 360"><circle cx="140" cy="140" r="105" fill="rgba(255,255,255,.12)" stroke="#FFC247" stroke-width="26"/><path d="M220 220 L330 330" stroke="#FFC247" stroke-width="40" stroke-linecap="round"/></svg>`;
+$('check').innerHTML=`<svg width="220" viewBox="0 0 220 220"><circle cx="110" cy="110" r="100" fill="#fff"/><path d="M60 115 L95 150 L165 75" fill="none" stroke="#25D366" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+$('g5').innerHTML=TAG(420,'#0B1226');
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+const eo=t=>1-Math.pow(1-t,3);
+const back=t=>{const c=1.6;return 1+(c+1)*Math.pow(t-1,3)+c*Math.pow(t-1,2)};
+const p=(t,a,b)=>clamp((t-a)/(b-a));
+const S=(id,css)=>Object.assign($(id).style,css);
+const entra=(id,t,a,dx=0,dy=60)=>S(id,{opacity:eo(p(t,a,a+.35)),transform:`translate(${(1-eo(p(t,a,a+.35)))*dx}px,${(1-eo(p(t,a,a+.35)))*dy}px)`});
+const CENAS=[0,3,7,11,15.5,19,23];
+window.render=function(t){
+  const k=CENAS.findIndex((c,i)=>t>=c&&t<CENAS[i+1]);
+  for(let i=0;i<6;i++) $('c'+i).style.display=i===k?'block':'none';
+  const claro=(k===2||k===5); $('marca').style.color=claro?'#0B1226':'#fff'; $('marca').querySelector('b').style.color=claro?'#fff':'#FF7A1A';
+  const t0=CENAS[k];
+  document.querySelectorAll('#c'+k+' .num').forEach(n=>{const b=back(p(t,t0,t0+.4));n.style.transform=`scale(${b})`});
+  if(k===0){ entra('h0',t,0,-900,0); entra('s0',t,1.2); }
+  if(k===1){ entra('h1',t,t0+.15,-900,0); entra('s1',t,t0+.6);
+    pos1.forEach(([x,y,r],i)=>{const a=t0+.9+i*.12;S('a'+i,{left:x+'px',top:(y-(1-back(p(t,a,a+.3)))*500)+'px',opacity:t<a?0:1,transform:`rotate(${r}deg)`})});
+    const lt=p(t,t0+2,t0+3.8); S('lupa',{left:(80+Math.sin(lt*Math.PI*1.5)*500+250)+'px',top:(1150+Math.cos(lt*Math.PI*2)*180)+'px',opacity:t<t0+1.9?0:1}); }
+  if(k===2){ entra('h2',t,t0+.15,-900,0); entra('s2',t,t0+.6);
+    pos2.forEach(([x,y],i)=>{const a=t0+.8+i*.1; const sai=i!==1?p(t,t0+2.2,t0+2.7):0;
+      S('b'+i,{left:x+'px',top:(y-(1-back(p(t,a,a+.3)))*400+sai*900)+'px',opacity:(t<a?0:1)*(1-sai)});});
+    const c=back(p(t,t0+2.8,t0+3.1)); S('check',{left:'640px',top:'1040px',transform:`scale(${t<t0+2.8?0:c*.75})`}); }
+  if(k===3){ entra('h3',t,t0+.15,-900,0);
+    S('fone',{top:(820+(1-eo(p(t,t0+.4,t0+.9)))*1100)+'px'});
+    const m=back(p(t,t0+1.4,t0+1.75)); S('msg',{transform:`scale(${t<t0+1.4?0:m})`,transformOrigin:'0 0'}); }
+  if(k===4){ entra('h4',t,t0+.15,-900,0); entra('s4',t,t0+.6);
+    entra('botao',t,t0+1,0,200);
+    const d=p(t,t0+1.6,t0+2.2), toque=p(t,t0+2.2,t0+2.4);
+    S('dedo',{left:(700-eo(d)*120)+'px',top:(1500-eo(d)*180+Math.sin(toque*Math.PI)*30)+'px',opacity:t<t0+1.6?0:1});
+    S('botao',{filter:toque>0&&toque<1?'brightness(1.25)':'none'});
+    const s=back(p(t,t0+2.5,t0+2.8)); S('selo',{transform:`scale(${t<t0+2.5?0:s})`}); }
+  if(k===5){ entra('h5',t,t0+.1,-900,0);
+    S('g5',{transform:`translateY(${(1-back(p(t,t0+.5,t0+.85)))*-800}px) rotate(-8deg)`,opacity:t<t0+.5?0:1});
+    entra('cta',t,t0+1.1,0,150); entra('arroba',t,t0+1.5);
+    S('cta',{transform:`scale(${1+Math.sin(Math.max(0,t-t0-1.8)*5)*.03})`}); }
+};
+render(0);
+</script></body></html>
